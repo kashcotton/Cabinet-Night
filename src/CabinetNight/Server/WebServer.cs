@@ -12,6 +12,15 @@ public static partial class WebServer
 {
     public const string CookieName = "cn_guest";
 
+    static string RemoteKey(IPAddress ip)
+    {
+        if (ip.IsIPv4MappedToIPv6) ip = ip.MapToIPv4();
+        if (ip.AddressFamily != System.Net.Sockets.AddressFamily.InterNetworkV6) return ip.ToString();
+        var bytes = ip.GetAddressBytes();
+        Array.Clear(bytes, 8, 8);
+        return new IPAddress(bytes) + "/64";
+    }
+
     public static WebApplication Build(CabinetApp app, bool remote)
     {
         var s = app.Settings;
@@ -26,10 +35,25 @@ public static partial class WebServer
         {
             k.AddServerHeader = false;
             k.Limits.MaxRequestBodySize = 16 * 1024;
+            k.Limits.MaxRequestHeadersTotalSize = 16 * 1024;
+            k.Limits.MaxRequestHeaderCount = 50;
+            k.Limits.MaxRequestLineSize = 4 * 1024;
+            k.Limits.RequestHeadersTimeout = TimeSpan.FromSeconds(10);
+            k.Limits.KeepAliveTimeout = TimeSpan.FromSeconds(75);
+            k.Limits.MaxConcurrentConnections = remote ? 256 : 512;
+            k.Limits.MaxConcurrentUpgradedConnections = remote ? 64 : 256;
+            k.Limits.MinRequestBodyDataRate = new Microsoft.AspNetCore.Server.Kestrel.Core.MinDataRate(240, TimeSpan.FromSeconds(5));
             if (remote) k.Listen(IPAddress.Loopback, s.EffectiveRemotePort);
             else k.Listen(IPAddress.Parse(s.LanBind is "*" ? "0.0.0.0" : s.LanBind), s.LanPort);
         });
         builder.Services.AddSingleton<Microsoft.Extensions.Hosting.IHostLifetime, NoopLifetime>();
+        builder.Services.AddResponseCompression(o =>
+        {
+            o.EnableForHttps = true;
+            o.Providers.Add<Microsoft.AspNetCore.ResponseCompression.BrotliCompressionProvider>();
+            o.Providers.Add<Microsoft.AspNetCore.ResponseCompression.GzipCompressionProvider>();
+            o.MimeTypes = ["text/html", "text/css", "image/svg+xml", "application/manifest+json"];
+        });
         builder.Services.ConfigureHttpJsonOptions(o =>
         {
             o.SerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
@@ -45,7 +69,8 @@ public static partial class WebServer
             {
                 if (!NetUtil.IsLoopback(ip)) { ctx.Response.StatusCode = 403; return; }
                 var cf = ctx.Request.Headers["CF-Connecting-IP"].ToString();
-                ctx.Items["client"] = "r:" + (IPAddress.TryParse(cf, out var cip) ? cip.ToString() : "unknown");
+                if (!IPAddress.TryParse(cf, out var cip)) { ctx.Response.StatusCode = 403; return; }
+                ctx.Items["client"] = "r:" + RemoteKey(cip);
                 if (!RemoteAllowed().IsMatch(ctx.Request.Path.Value ?? "/")) { ctx.Response.StatusCode = 404; return; }
             }
             else
@@ -62,6 +87,9 @@ public static partial class WebServer
             h.ContentSecurityPolicy = "default-src 'self'; img-src 'self' data:; media-src 'self'; style-src 'self' 'unsafe-inline'; " +
                                       "script-src 'self' 'unsafe-inline'; connect-src 'self' ws: wss:; font-src 'self'; frame-ancestors 'none'; base-uri 'none'";
             h["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+            h["Cross-Origin-Opener-Policy"] = "same-origin";
+            h["Cross-Origin-Resource-Policy"] = "same-origin";
+            if (remote) h.StrictTransportSecurity = "max-age=31536000";
 
             var path = ctx.Request.Path.Value ?? "";
             if (path.StartsWith("/api/") || path == "/ws")
@@ -78,6 +106,8 @@ public static partial class WebServer
             await next();
         });
 
+        web.UseWhen(ctx => !(ctx.Request.Path.StartsWithSegments("/api") || ctx.Request.Path.StartsWithSegments("/ws") || ctx.Request.Path.StartsWithSegments("/media")),
+            branch => branch.UseResponseCompression());
         web.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(20) });
 
         web.MapGet("/", () => Page(files, "index.html"));

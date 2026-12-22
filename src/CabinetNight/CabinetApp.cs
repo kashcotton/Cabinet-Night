@@ -37,9 +37,26 @@ public sealed class CabinetApp : IAsyncDisposable
     public CabinetController Controller { get; private set; } = null!;
     public CabinetPopup Popup { get; private set; } = null!;
     public RateLimiter Limiter { get; } = new();
-    public FailTracker LanPinFails { get; } = new(5, TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(5));
-    public FailTracker RemotePinFails { get; } = new(5, TimeSpan.FromMinutes(15), TimeSpan.FromMinutes(15));
-    public FailTracker RemoteGlobalFails { get; } = new(25, TimeSpan.FromMinutes(15), TimeSpan.FromMinutes(15));
+    public FailTracker LanPinFails { get; } = new(5, TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(5), maxLock: TimeSpan.FromHours(2));
+    public FailTracker LanGlobalFails { get; } = new(40, TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(10), maxLock: TimeSpan.FromHours(1));
+    public FailTracker HostGlobalFails { get; } = new(15, TimeSpan.FromMinutes(15), TimeSpan.FromMinutes(15), maxLock: TimeSpan.FromHours(2));
+    public FailTracker RemotePinFails { get; } = new(4, TimeSpan.FromMinutes(15), TimeSpan.FromMinutes(30), maxLock: TimeSpan.FromHours(24));
+    public FailTracker RemoteGlobalFails { get; } = new(20, TimeSpan.FromMinutes(15), TimeSpan.FromMinutes(15), maxLock: TimeSpan.FromHours(4));
+
+    readonly Dictionary<string, long> _lastAlert = new();
+    CancellationTokenSource? _remoteAutoOff;
+
+    public void SecurityAlert(string topic, string message)
+    {
+        var now = Db.Now();
+        lock (_lastAlert)
+        {
+            if (_lastAlert.TryGetValue(topic, out var last) && now - last < 10 * 60_000) return;
+            _lastAlert[topic] = now;
+        }
+        _log.LogWarning("security: {Message}", message);
+        Controller?.Alert("security-" + topic, message);
+    }
 
     WebApplication? _lan;
     WebApplication? _remote;
@@ -163,6 +180,9 @@ public sealed class CabinetApp : IAsyncDisposable
             if (RemoteUp) return OpResult.Success(message: "Remote access is already on.");
 
             _remoteError = null;
+            if (string.IsNullOrWhiteSpace(_settings.RemotePin)) Secrets.RotateRemotePin(_settings);
+            RemotePinFails.Reset();
+            RemoteGlobalFails.Reset();
             try
             {
                 _remote = WebServer.Build(this, remote: true);
@@ -172,6 +192,7 @@ public sealed class CabinetApp : IAsyncDisposable
                 _tunnel = t;
                 Hub.Broadcast("state");
                 var url = await t.StartAsync(_settings.EffectiveRemotePort, CancellationToken.None);
+                ScheduleRemoteAutoOff();
                 WriteJoinQr();
                 await AnnounceAsync();
                 Hub.Broadcast("state");
@@ -189,8 +210,24 @@ public sealed class CabinetApp : IAsyncDisposable
         finally { _remoteGate.Release(); }
     }
 
+    void ScheduleRemoteAutoOff()
+    {
+        _remoteAutoOff?.Cancel();
+        var hours = _settings.RemoteAutoOffHours;
+        if (hours <= 0) return;
+        var cts = _remoteAutoOff = new CancellationTokenSource();
+        _ = Task.Delay(TimeSpan.FromHours(hours), cts.Token).ContinueWith(async t =>
+        {
+            if (t.IsCanceled) return;
+            await SetRemoteAsync(false);
+            Controller.Alert("remote-auto-off", $"Online access turned itself off after {hours} hours. Turn it back on for a new link.");
+        }, TaskScheduler.Default);
+    }
+
     async Task StopRemoteAsync(bool revoke = true)
     {
+        _remoteAutoOff?.Cancel();
+        _remoteAutoOff = null;
         if (_tunnel is not null) { await _tunnel.DisposeAsync(); _tunnel = null; }
         if (_remote is not null)
         {
@@ -206,6 +243,9 @@ public sealed class CabinetApp : IAsyncDisposable
     {
         var pin = Secrets.RotateRemotePin(_settings);
         RemoteGlobalFails.Reset();
+        RemotePinFails.Reset();
+        Guests.RevokeAllRemote();
+        _ = Hub.CloseAllAsync(remoteOnly: true, "The host made a new online code. Ask them for the new link.");
         WriteJoinQr();
         Hub.Broadcast("state");
         return pin;

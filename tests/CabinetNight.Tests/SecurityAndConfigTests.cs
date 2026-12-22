@@ -51,6 +51,49 @@ public class SecurityTests
     }
 
     [Fact]
+    public void Repeat_offenders_get_longer_lockouts_up_to_a_cap()
+    {
+        var now = DateTimeOffset.UnixEpoch;
+        var t = new FailTracker(2, TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(10), () => now, maxLock: TimeSpan.FromMinutes(30));
+        TimeSpan Lock()
+        {
+            t.Fail("ip"); t.Fail("ip");
+            Assert.True(t.IsLocked("ip", out var left));
+            now += left + TimeSpan.FromSeconds(1);
+            return left;
+        }
+        Assert.Equal(TimeSpan.FromMinutes(10), Lock());
+        Assert.Equal(TimeSpan.FromMinutes(20), Lock());
+        Assert.Equal(TimeSpan.FromMinutes(30), Lock());
+        Assert.Equal(TimeSpan.FromMinutes(30), Lock());
+    }
+
+    [Fact]
+    public void Trackers_stay_bounded_when_flooded_from_many_addresses()
+    {
+        var now = DateTimeOffset.UnixEpoch;
+        var t = new FailTracker(5, TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(5), () => now);
+        var r = new RateLimiter(() => now);
+        for (var i = 0; i < 50_000; i++)
+        {
+            t.Fail("ip" + i);
+            r.TryTake("join", "ip" + i);
+            if (i % 1000 == 0) now += TimeSpan.FromMinutes(1);
+        }
+        Assert.True(t.Count <= 4096);
+        Assert.True(r.Count <= 20_000);
+    }
+
+    [Fact]
+    public void Codes_compare_ignoring_case_spaces_and_dashes()
+    {
+        Assert.True(Secrets.FixedTimeEquals("abcde-23456", "ABCDE23456"));
+        Assert.True(Secrets.FixedTimeEquals(" ABCDE 23456 ", "ABCDE23456"));
+        Assert.False(Secrets.FixedTimeEquals("ABCDE2345", "ABCDE23456"));
+        Assert.False(Secrets.FixedTimeEquals("", "ABCDE23456"));
+    }
+
+    [Fact]
     public void Fail_tracker_window_forgets_old_failures()
     {
         var now = DateTimeOffset.UnixEpoch;
@@ -146,7 +189,9 @@ public class ConfigTests
         foreach (var f in new[] { "id", "name", "version", "description", "author", "type", "capabilities", "permissions" })
             Assert.True(m.TryGetProperty(f, out _), $"plugin.json missing {f}");
         Assert.Equal("executable", m.GetProperty("type").GetString());
-        Assert.Matches("^[a-z0-9_-]+$", m.GetProperty("id").GetString());
+        Assert.Matches("^[a-z0-9_-]{1,128}$", m.GetProperty("id").GetString());
+        Assert.Matches(@"^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$", m.GetProperty("version").GetString());
+        Assert.Matches("^https://github\\.com/[^/]+/[^/]+$", m.GetProperty("repository").GetString());
         Assert.NotEmpty(m.GetProperty("capabilities").EnumerateArray());
         Assert.Contains(m.GetProperty("capabilities").EnumerateArray(), c => c.GetProperty("name").GetString() == "persistent-service");
         foreach (var p in m.GetProperty("permissions").EnumerateArray())

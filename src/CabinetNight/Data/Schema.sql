@@ -1,4 +1,8 @@
 PRAGMA journal_mode = WAL;
+PRAGMA synchronous = NORMAL;
+PRAGMA temp_store = MEMORY;
+PRAGMA cache_size = -8000;
+PRAGMA busy_timeout = 3000;
 PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS systems (

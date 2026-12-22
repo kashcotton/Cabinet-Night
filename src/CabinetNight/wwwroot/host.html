@@ -45,6 +45,8 @@
 
   .hint { display: grid; grid-template-columns: 1fr auto; gap: var(--s3); align-items: center; margin-top: var(--s3); padding: var(--s3); border-radius: var(--radius); border: 1px solid #ffda6466; background: var(--gold-soft); }
   .hint p { margin: 0; color: var(--text-strong); font-size: 14px; }
+  .hint.is-security { border-color: #ff6b8a80; background: #ff6b8a1a; }
+  .hint.is-security .acts { flex-wrap: wrap; justify-content: flex-end; }
   .hint .acts { display: flex; gap: var(--s2); }
 
   .poster { width: 100%; height: 100%; display: grid; place-items: center; overflow: hidden; background: linear-gradient(160deg, hsl(var(--h, 250) 45% 24%), #14121f 80%); }
@@ -336,8 +338,11 @@
     }
     for (const h of host.hints || []) {
       const btn = h.kind === "launched" && rd ? `<button class="btn btn-primary btn-sm" data-act="playing" data-hint="${esc(h.id)}">Mark ${esc(rd.game.title)} playing</button>`
-        : h.kind === "closed" && np ? `<button class="btn btn-live btn-sm" data-act="done" data-hint="${esc(h.id)}">Mark done</button>` : "";
-      html += `<div class="hint"><p>${esc(h.message)}</p><div class="acts">${btn}<button class="icon-btn" data-dismiss="${esc(h.id)}" aria-label="Dismiss"><svg><use href="#i-x"/></svg></button></div></div>`;
+        : h.kind === "closed" && np ? `<button class="btn btn-live btn-sm" data-act="done" data-hint="${esc(h.id)}">Mark done</button>`
+        : h.kind === "security" && h.id.startsWith("security-remote") && host.join.remoteEnabled
+          ? `<button class="btn btn-quiet btn-sm" data-sec="rotate" data-hint-id="${esc(h.id)}">New code</button><button class="btn btn-danger btn-sm" data-sec="off" data-hint-id="${esc(h.id)}">Turn off online</button>`
+        : "";
+      html += `<div class="hint${h.kind === "security" ? " is-security" : ""}" role="${h.kind === "security" ? "alert" : "status"}"><p>${esc(h.message)}</p><div class="acts">${btn}<button class="icon-btn" data-dismiss="${esc(h.id)}" aria-label="Dismiss"><svg><use href="#i-x"/></svg></button></div></div>`;
     }
     el.innerHTML = html;
   }
@@ -414,6 +419,13 @@
     if (b.dataset.nav) return act(b, "/api/host/navigate/" + b.dataset.nav);
     if (b.dataset.move) return act(b, "/api/host/move", { queueId: Number(b.dataset.move), toIndex: Number(b.dataset.to) });
     if (b.dataset.dismiss) return act(null, `/api/host/hints/${b.dataset.dismiss}/dismiss`);
+    if (b.dataset.sec) {
+      const r = b.dataset.sec === "rotate"
+        ? await act(b, "/api/host/remote/rotate")
+        : await act(b, "/api/host/remote", { enabled: false });
+      if (r) api(`/api/host/hints/${b.dataset.hintId}/dismiss`, { method: "POST" }).catch(() => {});
+      return;
+    }
     if (b.dataset.mode) return act(null, "/api/session/mode", { mode: b.dataset.mode });
     if (b.dataset.perms) return act(null, "/api/host/remote/perms", { perms: b.dataset.perms });
   });

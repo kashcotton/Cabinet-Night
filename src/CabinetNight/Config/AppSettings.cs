@@ -25,6 +25,7 @@ public sealed record AppSettings
 
     public bool RemoteAccess { get; init; }
     public RemoteGuestPerms RemoteGuestPerms { get; init; } = RemoteGuestPerms.QueueVote;
+    public int RemoteAutoOffHours { get; init; } = 6;
     public string RemotePin { get; init; } = "";
     public string CloudflaredPath { get; init; } = "";
 
@@ -80,6 +81,7 @@ public sealed record AppSettings
             AutoAdvance = Bool("autoAdvance", s.AutoAdvance),
             RemoteAccess = Bool("remoteAccess", s.RemoteAccess),
             RemoteGuestPerms = En("remoteGuestPerms", s.RemoteGuestPerms),
+            RemoteAutoOffHours = Int("remoteAutoOffHours", s.RemoteAutoOffHours, 0, 48),
             RemotePin = Str("remotePin", s.RemotePin),
             CloudflaredPath = Str("cloudflaredPath", s.CloudflaredPath),
             LaunchAssist = En("launchAssist", s.LaunchAssist),

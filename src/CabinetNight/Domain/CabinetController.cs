@@ -50,6 +50,9 @@ public sealed class CabinetController : IDisposable
         _hub.Broadcast("state");
     }
 
+    public void Alert(string id, string message) =>
+        OnHint(new AdapterHint(id + "-" + Db.Now(), "security", message, Db.Now()));
+
     public void DismissHint(string id)
     {
         lock (_hints) _hints.RemoveAll(h => h.Id == id);

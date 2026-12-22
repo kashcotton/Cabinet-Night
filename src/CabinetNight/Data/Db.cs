@@ -7,7 +7,11 @@ public sealed class Db : IDisposable
 {
     readonly SqliteConnection _conn;
     readonly object _gate = new();
+    readonly Dictionary<string, string?> _kv = new();
     SqliteTransaction? _tx;
+    long _version;
+
+    public long Version => Interlocked.Read(ref _version);
 
     public Db(string pathOrMemory)
     {
@@ -34,7 +38,16 @@ public sealed class Db : IDisposable
 
     public int Exec(string sql, params (string, object?)[] ps)
     {
-        lock (_gate) { using var c = Cmd(sql, ps); return c.ExecuteNonQuery(); }
+        lock (_gate)
+        {
+            using var c = Cmd(sql, ps);
+            try { return c.ExecuteNonQuery(); }
+            finally
+            {
+                Interlocked.Increment(ref _version);
+                if (sql.Contains(" kv", StringComparison.Ordinal)) _kv.Clear();
+            }
+        }
     }
 
     public List<T> Query<T>(string sql, Func<SqliteDataReader, T> map, params (string, object?)[] ps)
@@ -74,6 +87,8 @@ public sealed class Db : IDisposable
             catch
             {
                 _tx.Rollback();
+                _kv.Clear();
+                Interlocked.Increment(ref _version);
                 throw;
             }
             finally
@@ -86,9 +101,25 @@ public sealed class Db : IDisposable
 
     public void Tx(Action body) => Tx(() => { body(); return 0; });
 
-    public string? Get(string key) => Scalar("SELECT value FROM kv WHERE key=$k", ("$k", key)) as string;
-    public void Set(string key, string value) =>
-        Exec("INSERT INTO kv(key,value) VALUES($k,$v) ON CONFLICT(key) DO UPDATE SET value=excluded.value", ("$k", key), ("$v", value));
+    public string? Get(string key)
+    {
+        lock (_gate)
+        {
+            if (_kv.TryGetValue(key, out var cached)) return cached;
+            var value = Scalar("SELECT value FROM kv WHERE key=$k", ("$k", key)) as string;
+            _kv[key] = value;
+            return value;
+        }
+    }
+
+    public void Set(string key, string value)
+    {
+        lock (_gate)
+        {
+            Exec("INSERT INTO kv(key,value) VALUES($k,$v) ON CONFLICT(key) DO UPDATE SET value=excluded.value", ("$k", key), ("$v", value));
+            _kv[key] = value;
+        }
+    }
 
     public static long Now() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 

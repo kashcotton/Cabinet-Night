@@ -44,15 +44,16 @@ public static partial class Api
                 SameSite = SameSiteMode.Strict,
                 Secure = remote,
                 Path = "/",
-                MaxAge = TimeSpan.FromHours(20),
+                MaxAge = remote ? TimeSpan.FromHours(12) : TimeSpan.FromHours(20),
             });
 
         bool Limited(HttpContext ctx, string bucket, Guest? g = null) =>
             !app.Limiter.TryTake(bucket, g?.Id ?? WebServer.Client(ctx));
 
-        web.MapPost("/api/join", (HttpContext ctx, JoinReq req) =>
+        web.MapPost("/api/join", async (HttpContext ctx, JoinReq req) =>
         {
             var client = WebServer.Client(ctx);
+            if (remote) await Task.Delay(350 + System.Security.Cryptography.RandomNumberGenerator.GetInt32(250), ctx.RequestAborted);
             if (Limited(ctx, "join")) return Err("rate_limited", "Too many join attempts. Wait a minute.", 429);
 
             if (Me(ctx) is { } existing)
@@ -62,23 +63,27 @@ public static partial class Api
             {
                 if (!app.RemoteUp) return Err("unavailable", "Remote access is off.", 503);
                 if (app.RemoteGlobalFails.IsLocked("all", out var g) || app.RemotePinFails.IsLocked(client, out g))
-                    return Err("locked", $"Too many wrong codes. Try again in {Math.Ceiling(g.TotalMinutes)} min.", 429);
+                    return Err("locked", $"Joining is paused after too many wrong codes. Try again in {Math.Ceiling(g.TotalMinutes)} min.", 429);
                 if (!Config.Secrets.FixedTimeEquals(req.Pin ?? "", app.Secrets.RemotePin))
                 {
-                    app.RemotePinFails.Fail(client);
+                    if (app.RemotePinFails.Fail(client))
+                        app.SecurityAlert("remote-ip", "One device kept entering wrong online codes and has been locked out.");
                     if (app.RemoteGlobalFails.Fail("all"))
-                        Infra.Log.For("Api").LogWarning("Remote joins locked for 15 min after repeated wrong codes");
+                        app.SecurityAlert("remote-global", "Someone is guessing your online code. Online joins are paused for a while. Make a new code or turn online access off if you didn't expect this.");
                     return Err("bad_pin", "That code isn't right. Check the link the host shared.", 401);
                 }
                 app.RemotePinFails.Success(client);
             }
             else
             {
-                if (app.LanPinFails.IsLocked(client, out var left))
+                if (app.LanGlobalFails.IsLocked("all", out var left) || app.LanPinFails.IsLocked(client, out left))
                     return Err("locked", $"Too many wrong PINs. Try again in {Math.Ceiling(left.TotalMinutes)} min.", 429);
                 if (!Config.Secrets.FixedTimeEquals(req.Pin ?? "", app.Secrets.RoomPin))
                 {
+                    await Task.Delay(200, ctx.RequestAborted);
                     app.LanPinFails.Fail(client);
+                    if (app.LanGlobalFails.Fail("all"))
+                        app.SecurityAlert("lan-global", "Lots of wrong room PINs on your Wi-Fi. New joins are paused for a few minutes.");
                     return Err("bad_pin", "Wrong PIN. It's on the cabinet's join screen.", 401);
                 }
                 app.LanPinFails.Success(client);
@@ -281,11 +286,13 @@ public static partial class Api
                         ctx.Request.Host.Host is "localhost" or "127.0.0.1" or "[::1]" or "::1";
             if (!local)
             {
-                if (app.LanPinFails.IsLocked("host:" + client, out var left))
+                if (app.HostGlobalFails.IsLocked("all", out var left) || app.LanPinFails.IsLocked("host:" + client, out left))
                     return Err("locked", $"Too many wrong host PINs. Try again in {Math.Ceiling(left.TotalMinutes)} min.", 429);
                 if (!Config.Secrets.FixedTimeEquals(req.HostPin ?? "", app.Secrets.HostPin))
                 {
                     app.LanPinFails.Fail("host:" + client);
+                    if (app.HostGlobalFails.Fail("all"))
+                        app.SecurityAlert("host-global", "Someone on your Wi-Fi is guessing the host PIN. Host sign-in from phones is paused. Change the host PIN in the plugin settings if this wasn't you.");
                     return Err("bad_pin", "Wrong host PIN.", 401);
                 }
                 app.LanPinFails.Success("host:" + client);

@@ -42,16 +42,33 @@ public sealed class CabinetPopup : IDisposable
             try { return new WindowsOverlay(log); }
             catch (Exception ex) { return new NoOverlay("The cabinet popup couldn't start: " + ex.Message); }
         }
-        if (OperatingSystem.IsLinux())
+        if (OperatingSystem.IsLinux()) return CreateLinuxOverlay(log);
+        return new NoOverlay("The cabinet popup only runs on the cabinet (Windows or Linux).");
+    }
+
+    [System.Runtime.Versioning.SupportedOSPlatform("linux")]
+    static ICabinetOverlay CreateLinuxOverlay(ILogger log)
+    {
+        string? waylandReason = null;
+        if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WAYLAND_DISPLAY")))
         {
             try
             {
-                var x11 = new X11Overlay(log);
-                return x11.Supported ? x11 : new NoOverlay(x11.Reason ?? "The cabinet popup couldn't start.");
+                var wayland = new WaylandOverlay(log);
+                if (wayland.Supported) return wayland;
+                waylandReason = wayland.Reason;
+                wayland.Dispose();
             }
-            catch (Exception ex) { return new NoOverlay("The cabinet popup couldn't start: " + ex.Message); }
+            catch (Exception ex) { waylandReason = ex.Message; }
+            log.LogInformation("cabinet popup: Wayland overlay unavailable ({Reason}), trying X11", waylandReason);
         }
-        return new NoOverlay("The cabinet popup only runs on the cabinet (Windows or Linux).");
+        try
+        {
+            var x11 = new X11Overlay(log);
+            if (x11.Supported) return x11;
+            return new NoOverlay(waylandReason is null ? x11.Reason ?? "The cabinet popup couldn't start." : waylandReason + " " + x11.Reason);
+        }
+        catch (Exception ex) { return new NoOverlay("The cabinet popup couldn't start: " + ex.Message); }
     }
 
     public string? Show(string? headline = null, bool force = false)

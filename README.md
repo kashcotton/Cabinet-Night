@@ -84,14 +84,25 @@ House rules: a game can't be queued twice. A game that just finished can be queu
 
 ### Requirements
 
-- HyperSpin with **HyperHQ** on Windows 10/11 or Linux (x64).
+- HyperSpin with **HyperHQ** on Windows 10/11 (x64) or Linux (x64 or arm64).
 - The cabinet and guests' phones on the same network.
 - Optional: [ffmpeg](https://ffmpeg.org) for short video previews on phones.
 
-### Steps
+### From GitHub in HyperHQ
 
-1. Download `cabinet-night-<version>-win-x64.zip` or `cabinet-night-<version>-linux-x64.zip`, or [build it](#development).
-2. Unzip it into your HyperHQ plugins folder so the plugin sits in its own `cabinet-night` folder. On Windows that's:
+HyperHQ can install Cabinet Night straight from this repository and keep it up to date:
+
+1. In HyperHQ, add a plugin from GitHub and enter `https://github.com/kashcotton/Cabinet-Night`.
+2. HyperHQ picks the package for your system from the latest release and checks its SHA-256.
+3. Turn on automatic updates for the repository if you want new versions installed for you.
+
+Then carry on from step 3 below.
+
+### Manual install
+
+1. Download the zip for your system from the [latest release](https://github.com/kashcotton/Cabinet-Night/releases/latest):
+   `cabinet-night-windows-x64.zip`, `cabinet-night-linux-x64.zip` or `cabinet-night-linux-arm64.zip`.
+2. Unzip it into your HyperHQ plugins folder, in a folder of its own named `cabinet-night`. On Windows that's:
    ```
    C:\ProgramData\HyperSpin\plugins\cabinet-night\
    ```
@@ -102,7 +113,7 @@ House rules: a game can't be queued twice. A game that just finished can be queu
    ├── CabinetNight.exe          (CabinetNight on Linux)
    ├── icon.png
    ├── tools/cloudflared(.exe)   (used only if you turn on Remote Access)
-   └── README.md, THIRD_PARTY_NOTICES.md, OFL-*.txt
+   └── README.md, LICENSE, THIRD_PARTY_NOTICES.md, OFL-*.txt
    ```
 3. In HyperHQ, open **Plugins → Cabinet Night**, enable it, and set **HyperSpin Databases folder** (for example `C:\HyperSpin\Databases`). If your media lives outside `HyperSpin\Media`, also set **Media folder**.
 4. On Windows, allow Cabinet Night through the firewall on **Private** networks when asked.
@@ -141,6 +152,7 @@ Every setting is on the HyperHQ settings screen. The same settings can also come
 | Card position | `cabinetQrCorner` | `bottom_right` | `bottom_right`, `bottom_left`, `top_right`, `top_left` or `center` |
 | Remote Access | `remoteAccess` | `false` | Private online link for guests off your Wi-Fi |
 | Online guests can | `remoteGuestPerms` | `queue_vote` | `queue_vote`, `vote` or `scores` |
+| Online auto-off | `remoteAutoOffHours` | `6` | Hours before online access switches itself off. `0` keeps it on until you stop it. |
 | Launch assist | `launchAssist` | `off` | `navigate_only` adds **Send to wheel**, which moves HyperSpin's selection to the game but never launches it |
 | Port | `lanPort` | `8787` | Port phones connect to |
 | Video previews | `videoPreviews` | `true` | Make 8-second silent clips from your video snaps (needs ffmpeg) |
@@ -155,7 +167,7 @@ Each key maps to an environment variable in `CN_UPPER_SNAKE` form and a flag in 
 
 | Key | Default | Description |
 |---|---|---|
-| `remotePin` | generated, 8 characters | Code online guests enter |
+| `remotePin` | new 10-character code each time online access starts | Fixed code for online guests. Leave blank to get a fresh one every time. |
 | `remotePort` | LAN port + 1 | Loopback-only port the tunnel connects to |
 | `lanBind` | `0.0.0.0` | Network interface to listen on |
 | `cloudflaredPath` | bundled | Use a different `cloudflared` |
@@ -177,7 +189,8 @@ When you switch on **Online access** in the host console, or run the **Start Rem
 
 - The bundled `cloudflared` opens a free [Cloudflare Quick Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/). You don't need an account.
 - You get a random `https://….trycloudflare.com` link. It's new every time and stops working when you switch Remote Access off.
-- Online guests use their own 8-character code, not the room PIN. **New code** replaces it and signs current online guests out.
+- Online guests use their own 10-character code, not the room PIN. A fresh code is made every time online access starts. **New code** replaces it and signs online guests out.
+- Online access switches itself off after `remoteAutoOffHours` (6 hours by default), so a forgotten link doesn't stay open overnight.
 - Online guests get a reduced app:
   - only what `remoteGuestPerms` allows
   - images but no video
@@ -202,8 +215,10 @@ They never appear while a game is running, and they disappear on their own.
 | Platform | How it draws |
 |---|---|
 | **Windows** | A layered, click-through, always-on-top window that never takes keyboard or controller focus |
-| **Linux (X11 or XWayland)** | An override-redirect X11 window that the window manager never focuses, with an empty input shape so clicks pass through. Needs `libX11`; uses `libXext` when present. |
-| **Linux (Wayland only)** | No overlay. Enable XWayland, or use `join-qr.png` from the data folder in a theme, marquee or slideshow. |
+| **Linux (Wayland)** | A layer-shell overlay surface with no keyboard focus and an empty input region, at the output's own scale. Works on KDE Plasma, Sway, Hyprland and other wlroots compositors. Needs `libwayland-client`. |
+| **Linux (X11 or XWayland)** | An override-redirect X11 window that the window manager never focuses, with an empty input shape so clicks pass through. Needs `libX11`; uses `libXext` when present. Used when there's no Wayland session, or the compositor lacks layer-shell (GNOME). |
+
+If neither works, the host console says why, and `join-qr.png` in the data folder can go in a theme, marquee or slideshow instead.
 
 ### Why the cards aren't drawn inside HyperSpin
 
@@ -246,16 +261,23 @@ The optional **Send to wheel** (`launchAssist = navigate_only`) uses HyperHQ's d
 
 ## Security
 
-Cabinet Night is built for a living room: it treats your Wi-Fi as semi-trusted, not hostile.
+Cabinet Night is built for a living room: it treats your Wi-Fi as semi-trusted and the internet as hostile.
 
 **Network**
 - The guest server refuses connections from public IP addresses.
 - Requests with an unexpected `Host` header are rejected, which blocks DNS-rebinding attacks from web pages.
+- Request sizes, header counts, slow senders, connections and WebSockets per guest are all capped.
 
 **Access**
 - A room PIN for guests, a separate host PIN for the console, and a private key for each TV board link.
-- Wrong guesses are rate-limited and locked out per device. All codes are compared in constant time.
+- All codes are compared in constant time, ignoring spaces, dashes and case.
 - The host console on the cabinet itself (`localhost`) needs no PIN.
+
+**Guessing**
+- Each device is locked out after a few wrong codes. Each further lockout doubles in length.
+- If wrong codes pile up from many devices at once, joining pauses for everyone for a while and the host console shows an alert with **New code** and **Turn off online** buttons.
+- Online join attempts take the same time whether the code is right or wrong, and are always slowed, so guessing is both slow and blind.
+- IPv6 addresses are grouped by /64, so rotating through one network's addresses doesn't buy extra guesses.
 
 **Sessions**
 - Guests get a random 256-bit token in an `HttpOnly`, `SameSite=Strict` cookie. Only a hash of it is stored.
@@ -263,15 +285,17 @@ Cabinet Night is built for a living room: it treats your Wi-Fi as semi-trusted, 
 - WebSocket origins are checked.
 
 **Rate limits**
-- Joining, queueing, voting, scoring and searching are each limited per guest and per address.
+- Joining, queueing, voting, scoring and searching are each limited per guest and per address, with bounded memory however many addresses show up.
 
 **Content**
 - Media is served only from the thumbnail cache, and paths are checked against it.
-- A strict Content Security Policy is applied. Pages load nothing from outside the app: no CDNs, no analytics, no web fonts.
+- A strict Content Security Policy is applied, along with cross-origin isolation headers. Pages load nothing from outside the app: no CDNs, no analytics, no web fonts.
 
 **Remote Access**
-- The tunnel reaches only a loopback listener with an allowlist of guest routes.
-- Online guests get separate codes, stricter limits and secure cookies.
+- The tunnel reaches only a loopback listener with an allowlist of guest routes. The host console, TV board and settings are not reachable through it.
+- Online codes are 10 characters from a 32-letter alphabet, about 10<sup>15</sup> possibilities. With the lockouts above, guessing one would take far longer than any party.
+- A fresh code every time online access starts, auto-off after a few hours, and shorter online sessions.
+- **New code** signs every online guest out at once and disconnects them.
 
 ## Development
 
@@ -292,12 +316,24 @@ Mock mode generates a small library of made-up games, some with missing media on
 ### Building the plugin
 
 ```sh
-scripts/build.sh                         # Windows and Linux zips in dist/
+scripts/build.sh                         # every package in dist/release/
 scripts/build.sh linux-x64               # one platform
 CN_SKIP_CLOUDFLARED=1 scripts/build.sh   # without the bundled tunnel
+python3 scripts/check-release.py         # validate the packages against HyperHQ's rules
 ```
 
-Each zip contains a self-contained single executable, so the cabinet doesn't need .NET installed. The build fetches `cloudflared` at a pinned version and checks it against pinned SHA-256 hashes. A mismatch fails the build.
+Each zip has `plugin.json` and a self-contained single executable at its root, so the cabinet doesn't need .NET installed. The build fetches `cloudflared` at a pinned version and checks it against pinned SHA-256 hashes. A mismatch fails the build. It also writes `hyperhq-plugin.json`, the release descriptor HyperHQ reads to pick a package and verify it.
+
+### Releasing
+
+1. Bump `version` in `plugin/plugin.json`.
+2. Commit, then tag with the same version and push the tag:
+   ```sh
+   git tag v0.2.0 && git push origin v0.2.0
+   ```
+3. The release workflow runs the tests, checks the tag matches `plugin.json`, builds every package, validates them and publishes a GitHub release with the zips and `hyperhq-plugin.json`.
+
+A version with a suffix such as `0.2.0-beta.1` is published as a prerelease, which HyperHQ doesn't offer to normal users. HyperHQ installs and updates only from public repositories.
 
 ### Project layout
 
@@ -309,9 +345,10 @@ src/CabinetNight/
 ├── Domain/     Queue, player slots, sessions, scores, cabinet controller
 ├── Server/     HTTP API, WebSocket hub, security
 ├── Remote/     Cloudflare Quick Tunnel
-├── Popup/      Cabinet cards: Skia renderer, Windows and X11 overlays
+├── Popup/      Cabinet cards: Skia renderer, Windows, Wayland and X11 overlays
 └── wwwroot/    Phone app, host console, TV board, theme, fonts, brand
 plugin/         plugin.json and icon
+scripts/        Build and release checks
 tests/          xUnit tests
 ```
 
@@ -335,10 +372,19 @@ Everything Cabinet Night writes lives in the data folder:
 | Phones can't connect | Make sure phones are on the same Wi-Fi (not a guest network), Cabinet Night is allowed through the firewall on Private networks, and the link uses the cabinet's local IP address. |
 | No artwork | Set **Media folder**, then run **Rebuild Index**. Games without art still show as title cards. |
 | No video previews | Install ffmpeg or set `ffmpegPath`. |
-| No card on a Linux cabinet | Check that HyperSpin runs under X11 or XWayland and that `libx11-6` is installed. The host console shows the exact reason. |
+| No card on a Linux cabinet | On Wayland, install `libwayland-client0`; on GNOME, make sure XWayland is on and `libx11-6` is installed. The host console shows the exact reason. |
 | "A game is still playing" | Tap **Game's done** or **Skip** before calling the next game. |
 | Remote Access won't start | Check `tools/cloudflared` exists and the cabinet has internet access. Details are in `logs/cabinet-night.log`. |
 | TV board asks for a link | Open the TV board link from the host console on that screen. Links stop working after **New TV link**. |
+| Online joins are paused | Someone kept entering wrong codes. Make a new code from the host console, or wait for the pause to end. |
+
+## Support
+
+Report bugs and ask questions in [GitHub Issues](https://github.com/kashcotton/Cabinet-Night/issues). Include your OS, how HyperSpin is set up, and `logs/cabinet-night.log` from the data folder.
+
+## License
+
+Cabinet Night is released under the [MIT License](LICENSE). Bundled components keep their own licenses, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ---
 

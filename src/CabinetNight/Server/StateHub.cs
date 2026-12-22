@@ -19,6 +19,7 @@ public sealed class StateHub(ILogger log)
     }
 
     readonly ConcurrentDictionary<Guid, Conn> _conns = new();
+    const int MaxSocketsPerGuest = 4;
     readonly object _flushGate = new();
     HashSet<string> _pending = new();
     bool _scheduled;
@@ -31,6 +32,11 @@ public sealed class StateHub(ILogger log)
     {
         var id = Guid.NewGuid();
         var conn = new Conn(ws, guest, remote);
+        if (_conns.Values.Count(c => c.Guest.Id == guest.Id) >= MaxSocketsPerGuest)
+        {
+            await ws.CloseAsync(WebSocketCloseStatus.PolicyViolation, "Too many open tabs.", ct);
+            return;
+        }
         _conns[id] = conn;
         try
         {

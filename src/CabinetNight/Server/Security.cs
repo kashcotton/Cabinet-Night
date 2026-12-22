@@ -95,11 +95,22 @@ public sealed class GuestService(Db db)
     }
 }
 
-public sealed class FailTracker(int maxFails, TimeSpan window, TimeSpan lockFor, Func<DateTimeOffset>? clock = null)
+public sealed class FailTracker(int maxFails, TimeSpan window, TimeSpan lockFor, Func<DateTimeOffset>? clock = null, TimeSpan? maxLock = null)
 {
-    sealed class State { public readonly List<DateTimeOffset> Fails = new(); public DateTimeOffset LockedUntil; }
+    const int MaxKeys = 4096;
+    static readonly TimeSpan StrikeMemory = TimeSpan.FromHours(24);
+
+    sealed class State
+    {
+        public readonly List<DateTimeOffset> Fails = new();
+        public DateTimeOffset LockedUntil;
+        public int Strikes;
+        public DateTimeOffset LastStrike;
+    }
+
     readonly Dictionary<string, State> _s = new();
     readonly Func<DateTimeOffset> _now = clock ?? (() => DateTimeOffset.UtcNow);
+    readonly TimeSpan _maxLock = maxLock ?? lockFor;
 
     public bool IsLocked(string key, out TimeSpan remaining)
     {
@@ -119,16 +130,36 @@ public sealed class FailTracker(int maxFails, TimeSpan window, TimeSpan lockFor,
         lock (_s)
         {
             var now = _now();
-            if (!_s.TryGetValue(key, out var st)) _s[key] = st = new State();
+            if (!_s.TryGetValue(key, out var st))
+            {
+                if (_s.Count >= MaxKeys) Prune(now);
+                _s[key] = st = new State();
+            }
             st.Fails.Add(now);
             st.Fails.RemoveAll(t => now - t > window);
             if (st.Fails.Count < maxFails) return false;
             st.Fails.Clear();
-            st.LockedUntil = now + lockFor;
+            if (now - st.LastStrike > StrikeMemory) st.Strikes = 0;
+            st.Strikes++;
+            st.LastStrike = now;
+            var ticks = Math.Min(_maxLock.Ticks, lockFor.Ticks * (1L << Math.Min(st.Strikes - 1, 20)));
+            st.LockedUntil = now + TimeSpan.FromTicks(ticks);
             return true;
         }
     }
 
+    void Prune(DateTimeOffset now)
+    {
+        foreach (var key in _s.Where(kv => kv.Value.LockedUntil <= now && now - kv.Value.LastStrike > StrikeMemory
+                                           && kv.Value.Fails.All(t => now - t > window)).Select(kv => kv.Key).ToList())
+            _s.Remove(key);
+        if (_s.Count < MaxKeys) return;
+        foreach (var key in _s.Where(kv => kv.Value.LockedUntil <= now).OrderBy(kv => kv.Value.Fails.LastOrDefault())
+                     .Take(_s.Count - MaxKeys / 2).Select(kv => kv.Key).ToList())
+            _s.Remove(key);
+    }
+
+    public int Count { get { lock (_s) return _s.Count; } }
     public void Success(string key) { lock (_s) _s.Remove(key); }
     public void Reset() { lock (_s) _s.Clear(); }
 }
@@ -148,13 +179,17 @@ public sealed class RateLimiter(Func<DateTimeOffset>? clock = null)
         ["any"] = new(120, 10),
     };
 
+    const int MaxKeys = 20_000;
     readonly ConcurrentDictionary<string, (double Tokens, DateTimeOffset At)> _b = new();
     readonly Func<DateTimeOffset> _now = clock ?? (() => DateTimeOffset.UtcNow);
+
+    public int Count => _b.Count;
 
     public bool TryTake(string bucket, string key)
     {
         var rule = Rules[bucket];
         var now = _now();
+        if (_b.Count >= MaxKeys) Prune(now);
         var ok = false;
         _b.AddOrUpdate(bucket + "|" + key,
             _ => { ok = true; return (rule.Burst - 1, now); },
@@ -166,6 +201,15 @@ public sealed class RateLimiter(Func<DateTimeOffset>? clock = null)
                 return (tokens, now);
             });
         return ok;
+    }
+
+    void Prune(DateTimeOffset now)
+    {
+        foreach (var kv in _b)
+            if (now - kv.Value.At > TimeSpan.FromMinutes(10)) _b.TryRemove(kv.Key, out _);
+        if (_b.Count < MaxKeys) return;
+        foreach (var key in _b.OrderBy(kv => kv.Value.At).Take(_b.Count - MaxKeys / 2).Select(kv => kv.Key).ToList())
+            _b.TryRemove(key, out _);
     }
 }
 

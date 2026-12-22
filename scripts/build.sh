@@ -2,14 +2,22 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
-VERSION="$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' plugin/plugin.json | head -1)"
-RIDS=("$@"); [ ${#RIDS[@]} -eq 0 ] && RIDS=(win-x64 linux-x64)
+ID="$(python3 -c 'import json;print(json.load(open("plugin/plugin.json"))["id"])')"
+VERSION="$(python3 -c 'import json;print(json.load(open("plugin/plugin.json"))["version"])')"
+RIDS=("$@"); [ ${#RIDS[@]} -eq 0 ] && RIDS=(win-x64 linux-x64 linux-arm64)
+OUT="$ROOT/dist/release"
 
 CF_VERSION="2026.12.2"
-cf_asset() { case "$1" in win-x64) echo cloudflared-windows-amd64.exe ;; linux-x64) echo cloudflared-linux-amd64 ;; esac; }
-cf_sha()   { case "$1" in
-  win-x64)   echo 6957105acaf646bd45a85f651057bde93738a7124dc41d6324f8abfe530a7264 ;;
-  linux-x64) echo 758796d8fdea3c095a6899865e50a7a80b99d12d63a6e0e881ac14dcb1da51c2 ;; esac; }
+cf_asset() { case "$1" in
+  win-x64) echo cloudflared-windows-amd64.exe ;;
+  linux-x64) echo cloudflared-linux-amd64 ;;
+  linux-arm64) echo cloudflared-linux-arm64 ;; esac; }
+cf_sha() { case "$1" in
+  win-x64) echo 6957105acaf646bd45a85f651057bde93738a7124dc41d6324f8abfe530a7264 ;;
+  linux-x64) echo 758796d8fdea3c095a6899865e50a7a80b99d12d63a6e0e881ac14dcb1da51c2 ;;
+  linux-arm64) echo 4dcab96c353485a9b7f3919c2762f2875560553469460c821a696b6f16e2d947 ;; esac; }
+platform() { case "$1" in win-*) echo windows ;; linux-*) echo linux ;; osx-*) echo macos ;; esac; }
+arch() { echo "${1#*-}"; }
 sha256() { if command -v sha256sum >/dev/null; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi; }
 
 fetch_cloudflared() {
@@ -28,22 +36,36 @@ fetch_cloudflared() {
   echo "$out"
 }
 
+rm -rf "$OUT"; mkdir -p "$OUT"
+packages=()
 for rid in "${RIDS[@]}"; do
   echo "== $rid"
-  stage="$ROOT/dist/stage-$rid-$(date +%Y%m%d%H%M%S)/cabinet-night"  # fresh dir each run, never reuses stale files
-  mkdir -p "$stage/tools"
+  stage="$ROOT/dist/stage-$rid"
+  rm -rf "$stage" "$ROOT/dist/publish-$rid"; mkdir -p "$stage/tools"
   dotnet publish src/CabinetNight/CabinetNight.csproj -c Release -r "$rid" --self-contained true \
     -p:PublishSingleFile=true -o "$ROOT/dist/publish-$rid" -nologo -v quiet
-  exe=CabinetNight; [ "$rid" = win-x64 ] && exe=CabinetNight.exe
+  exe=CabinetNight; [ "$(platform "$rid")" = windows ] && exe=CabinetNight.exe
   cp "$ROOT/dist/publish-$rid/$exe" "$stage/"
-  cp plugin/plugin.json plugin/icon.png README.md THIRD_PARTY_NOTICES.md "$stage/"
+  cp plugin/plugin.json plugin/icon.png README.md LICENSE THIRD_PARTY_NOTICES.md "$stage/"
   cp src/CabinetNight/wwwroot/fonts/OFL-*.txt "$stage/"
   if [ "${CN_SKIP_CLOUDFLARED:-0}" != 1 ]; then
     cf="$(fetch_cloudflared "$rid")"
-    if [ "$rid" = win-x64 ]; then cp "$cf" "$stage/tools/cloudflared.exe"; else cp "$cf" "$stage/tools/cloudflared"; chmod +x "$stage/tools/cloudflared"; fi
+    if [ "$(platform "$rid")" = windows ]; then cp "$cf" "$stage/tools/cloudflared.exe"; else cp "$cf" "$stage/tools/cloudflared"; chmod 755 "$stage/tools/cloudflared"; fi
   fi
-  [ "$rid" != win-x64 ] && chmod +x "$stage/$exe"
-  zip_path="$ROOT/dist/cabinet-night-$VERSION-$rid.zip"
-  (cd "$(dirname "$stage")" && zip -qr -X "$zip_path.part" cabinet-night) && mv -f "$zip_path.part" "$zip_path"
-  echo "  -> ${zip_path#$ROOT/}"
+  [ "$(platform "$rid")" != windows ] && chmod 755 "$stage/$exe"
+  asset="$ID-$(platform "$rid")-$(arch "$rid").zip"
+  find "$stage" -exec touch -t 202001010000 {} +
+  (cd "$stage" && find . -type f | LC_ALL=C sort | sed 's|^\./||' | zip -qX -@ "$OUT/$asset")
+  packages+=("$(platform "$rid")|$(arch "$rid")|$asset|$(sha256 "$OUT/$asset")")
+  echo "  -> dist/release/$asset"
 done
+
+python3 - "$OUT/hyperhq-plugin.json" "${packages[@]}" <<'PY'
+import json, sys
+out, *rows = sys.argv[1:]
+plugin = json.load(open("plugin/plugin.json"))
+packages = [dict(zip(("platform", "arch", "asset", "sha256"), r.split("|"))) for r in rows]
+json.dump({"schemaVersion": 1, "plugin": plugin, "packages": packages}, open(out, "w"), indent=2)
+open(out, "a").write("\n")
+PY
+echo "== dist/release/hyperhq-plugin.json ($VERSION)"

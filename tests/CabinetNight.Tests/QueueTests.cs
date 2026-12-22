@@ -241,6 +241,34 @@ public sealed class QueueTests : IDisposable
         Assert.Equal([G(2), G(1)], _queue.OrderedUpcoming().Select(r => r.GameId));
     }
 
+    [Fact]
+    public void Snapshot_cache_never_serves_stale_state()
+    {
+        var a = NewGuest("A"); var b = NewGuest("B");
+        _queue.Add(a, G(1));
+        _queue.Add(b, G(2));
+        Assert.Equal([G(1), G(2)], _queue.Snapshot(a, false).Upcoming.Select(i => i.Game.Id));
+
+        var second = _queue.Snapshot(a, false).Upcoming[1];
+        _queue.ToggleVote(a, second.Id);
+        var after = _queue.Snapshot(a, false);
+        Assert.Equal([G(2), G(1)], after.Upcoming.Select(i => i.Game.Id));
+        Assert.True(after.Upcoming[0].MyVote);
+        Assert.False(_queue.Snapshot(b, false).Upcoming[0].MyVote);
+
+        _queue.ToggleJoin(a, second.Id);
+        Assert.True(_queue.Snapshot(a, false).Upcoming[0].Joined);
+        Assert.Equal(["B", "A"], _queue.Snapshot(b, false).Upcoming[0].Players.Select(p => p.Name));
+
+        _guests.Rename(a, "Ace");
+        Assert.Equal("Ace", _queue.Snapshot(b, false).Upcoming[1].AddedBy);
+
+        _queue.FreezeOrder(QueueMode.Democracy);
+        _session.Mode = QueueMode.HostLock;
+        _queue.Move(_queue.OrderedUpcoming()[1].Id, 0);
+        Assert.Equal([G(1), G(2)], _queue.Snapshot(a, false).Upcoming.Select(i => i.Game.Id));
+    }
+
     static QueueRow Row(long id, string guest, long added, int votes = 0) =>
         new(id, $"game{id}", guest, guest, false, "queued", id, added, null, votes);
 

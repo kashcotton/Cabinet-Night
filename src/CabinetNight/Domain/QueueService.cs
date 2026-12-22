@@ -109,38 +109,74 @@ public sealed class QueueService(Db db, Catalog catalog, SessionService session,
         return Order(rows, session.Mode, LastServedByGuest());
     }
 
+    sealed record Core(
+        long Version, QueueMode Mode, QueueRow? Playing, QueueRow? Ready, List<QueueRow> Upcoming,
+        Dictionary<long, List<(string GuestId, string Name, bool Remote)>> Crews,
+        Dictionary<long, HashSet<string>> Voters, Dictionary<string, GameDto> Games);
+
+    readonly object _coreGate = new();
+    Core? _core;
+
+    Core Current()
+    {
+        var version = db.Version;
+        var mode = session.Mode;
+        var core = _core;
+        if (core is not null && core.Version == version && core.Mode == mode) return core;
+        lock (_coreGate)
+        {
+            core = _core;
+            if (core is not null && core.Version == version && core.Mode == mode) return core;
+            var rows = ActiveRows();
+            var ids = rows.Select(r => r.Id).ToList();
+            var voters = new Dictionary<long, HashSet<string>>();
+            if (ids.Count > 0)
+                foreach (var (qid, gid) in db.Query($"SELECT queue_id, guest_id FROM votes WHERE queue_id IN ({string.Join(",", ids)})",
+                             r => (r.GetInt64(0), r.GetString(1))))
+                {
+                    if (!voters.TryGetValue(qid, out var set)) voters[qid] = set = new();
+                    set.Add(gid);
+                }
+            var games = new Dictionary<string, GameDto>();
+            foreach (var gameId in rows.Select(r => r.GameId).Distinct())
+                games[gameId] = catalog.Get(gameId, includeVideo: true)
+                    ?? new GameDto(gameId, "?", gameId, "(missing from library)", null, null, null, null, null, null, null);
+            core = new Core(version, mode,
+                rows.FirstOrDefault(r => r.Status == "playing"),
+                rows.FirstOrDefault(r => r.Status == "ready"),
+                Order(rows, mode, LastServedByGuest()),
+                CrewFor(ids), voters, games);
+            _core = core;
+            return core;
+        }
+    }
+
     public QueueSnapshot Snapshot(Guest? viewer, bool includeVideo)
     {
-        var rows = ActiveRows();
-        var myVotes = viewer is null
-            ? new HashSet<long>()
-            : db.Query("SELECT v.queue_id FROM votes v JOIN queue q ON q.id=v.queue_id WHERE v.guest_id=$g AND q.session_id=$s",
-                r => r.GetInt64(0), ("$g", viewer.Id), ("$s", session.SessionId)).ToHashSet();
-
-        var games = new Dictionary<string, GameDto?>();
-        var crews = CrewFor(rows.Select(r => r.Id));
-        QueueItemDto? Dto(QueueRow r, int pos)
+        var core = Current();
+        QueueItemDto Dto(QueueRow r, int pos)
         {
-            if (!games.TryGetValue(r.GameId, out var g)) games[r.GameId] = g = catalog.Get(r.GameId, includeVideo);
-            g ??= new GameDto(r.GameId, "?", r.GameId, "(missing from library)", null, null, null, null, null, null, null);
+            var g = core.Games[r.GameId];
+            if (!includeVideo && g.Video is not null) g = g with { Video = null };
             var players = new List<PlayerDto> { new(1, r.GuestName, viewer is not null && r.GuestId == viewer.Id, r.GuestRemote) };
             var joined = false;
-            if (crews.TryGetValue(r.Id, out var crew))
+            if (core.Crews.TryGetValue(r.Id, out var crew))
                 foreach (var (gid, name, remote) in crew)
                 {
                     var mine = viewer is not null && gid == viewer.Id;
                     joined |= mine;
                     players.Add(new PlayerDto(players.Count + 1, name, mine, remote));
                 }
-            return new QueueItemDto(r.Id, pos, r.Status, g, r.GuestName, r.GuestRemote, r.Votes, myVotes.Contains(r.Id),
+            var myVote = viewer is not null && core.Voters.TryGetValue(r.Id, out var set) && set.Contains(viewer.Id);
+            return new QueueItemDto(r.Id, pos, r.Status, g, r.GuestName, r.GuestRemote, r.Votes, myVote,
                 viewer is not null && r.GuestId == viewer.Id, r.AddedAt, r.StartedAt,
                 players, Math.Max(MaxPlayers(g.Players), players.Count), joined);
         }
 
-        var playing = rows.FirstOrDefault(r => r.Status == "playing");
-        var ready = rows.FirstOrDefault(r => r.Status == "ready");
-        var upcoming = Order(rows, session.Mode, LastServedByGuest()).Select((r, i) => Dto(r, i + 1)!).ToList();
-        return new QueueSnapshot(playing is null ? null : Dto(playing, 0), ready is null ? null : Dto(ready, 0), upcoming);
+        return new QueueSnapshot(
+            core.Playing is null ? null : Dto(core.Playing, 0),
+            core.Ready is null ? null : Dto(core.Ready, 0),
+            core.Upcoming.Select((r, i) => Dto(r, i + 1)).ToList());
     }
 
     public QueueRow? Find(long id) => ActiveRows().FirstOrDefault(r => r.Id == id);
