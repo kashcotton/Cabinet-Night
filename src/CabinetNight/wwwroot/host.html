@@ -78,7 +78,8 @@
   .divider { height: 1px; background: var(--hairline); margin: var(--s5) 0; }
   .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); }
   .toggle-row h3 { margin: 0; font-size: 15px; font-weight: 600; color: var(--text-strong); }
-  .toggle-row p { margin: 2px 0 0; font-size: 14px; color: var(--text-muted); }
+  .toggle-row p { margin: 2px 0 0; font-size: 14px; color: var(--text-muted); overflow-wrap: anywhere; }
+  .toggle-row > div { min-width: 0; }
   .err { margin-top: var(--s3); color: var(--danger); font-size: 14px; font-weight: 600; }
   .stack { display: grid; gap: var(--s3); }
   .row { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
@@ -91,6 +92,44 @@
   .pin-field { font: 700 26px/1 var(--font-display); letter-spacing: 0.3em; text-align: center; }
   .form-error { margin: 0; min-height: 1.45em; color: var(--danger); font-size: 14px; font-weight: 600; text-align: center; }
   details summary { cursor: pointer; color: var(--text); font-weight: 600; min-height: var(--tap); display: flex; align-items: center; }
+  .setup { width: min(640px, 100vw); max-width: 100vw; max-height: min(92dvh, 900px); margin: auto; padding: 0; border: 1px solid var(--card-border); border-radius: 16px; background: var(--bg); color: var(--text); }
+  .setup::backdrop { background: #05050cd9; }
+  @media (max-width: 640px) { .setup { max-height: 100dvh; height: 100dvh; border-radius: 0; border: 0; } }
+  .setup-inner { display: grid; grid-template-rows: auto 1fr auto; height: 100%; max-height: inherit; }
+  .setup-head { padding: var(--s5) var(--s5) var(--s3); border-bottom: 1px solid var(--rule); }
+  .setup-head h2 { margin: 0; font: 700 24px/1.15 var(--font-display); letter-spacing: -0.03em; color: var(--text-strong); }
+  .setup-head p { margin: 6px 0 0; color: var(--text); }
+  .steps { display: flex; gap: var(--s2); margin-top: var(--s4); }
+  .steps span { flex: 1; height: 3px; border-radius: 2px; background: #ffffff1f; }
+  .steps span.on { background: var(--cta); }
+  .setup-body { overflow: auto; padding: var(--s4) var(--s5); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); align-content: start; }
+  .setup-foot #setupNext { margin-left: auto; }
+  .setup-foot { display: flex; gap: var(--s2); padding: var(--s3) var(--s5) calc(var(--s4) + env(safe-area-inset-bottom)); border-top: 1px solid var(--rule); }
+  .pick { display: grid; grid-template-columns: auto 1fr; gap: var(--s3); align-items: start; width: 100%; padding: var(--s3) var(--s4); border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--band); color: var(--text); text-align: left; cursor: pointer; }
+  .pick[aria-pressed="true"] { border-color: var(--accent); background: #8b92ff17; }
+  .pick .dot { width: 18px; height: 18px; margin-top: 2px; border-radius: 50%; border: 2px solid var(--text-muted); }
+  .pick[aria-pressed="true"] .dot { border-color: var(--accent); box-shadow: inset 0 0 0 4px var(--bg); background: var(--accent); }
+  .pick b { display: block; color: var(--text-strong); font-weight: 600; overflow-wrap: anywhere; }
+  .pick small { display: block; margin-top: 2px; color: var(--text-muted); font-size: 13px; }
+  .browser { border: 1px solid var(--hairline); border-radius: var(--radius); overflow: hidden; }
+  .browser-bar { display: flex; gap: var(--s2); align-items: center; padding: var(--s2) var(--s3); background: var(--band); border-bottom: 1px solid var(--rule); }
+  .browser-bar code { flex: 1; min-width: 0; font-size: 13px; color: var(--text-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; }
+  .browser ul { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow: auto; }
+  .browser li button { width: 100%; min-height: 44px; padding: 0 var(--s3); border: 0; border-bottom: 1px solid var(--rule); background: transparent; color: var(--text); text-align: left; font-size: 14px; cursor: pointer; }
+  @media (hover: hover) { .browser li button:hover { background: #ffffff0a; color: var(--text-strong); } }
+  .browser .found { padding: var(--s3); background: var(--gold-soft); color: var(--text-strong); font-size: 14px; display: flex; gap: var(--s3); align-items: center; justify-content: space-between; }
+  .cover { display: grid; gap: var(--s3); }
+  .cover-row { display: grid; grid-template-columns: 1fr auto; gap: 6px var(--s3); align-items: baseline; }
+  .cover-row b { color: var(--text-strong); font-weight: 600; }
+  .cover-row span { font-variant-numeric: tabular-nums; color: var(--text); font-size: 14px; }
+  .meter { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: #ffffff14; overflow: hidden; }
+  .meter i { display: block; height: 100%; background: var(--cta); border-radius: 3px; }
+  .note { overflow-wrap: anywhere; padding: var(--s3); border-radius: var(--radius); background: var(--band); border: 1px solid var(--hairline); font-size: 14px; color: var(--text); }
+  .num-field { width: 96px; text-align: center; }
+  .guest-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+  .guest-list li { display: flex; align-items: center; gap: var(--s3); min-height: 52px; border-bottom: 1px solid var(--rule); }
+  .guest-list .nm { flex: 1; min-width: 0; color: var(--text-strong); font-weight: 600; overflow-wrap: anywhere; }
+  .tag-online { padding: 2px 8px; border-radius: var(--radius-pill); background: #8b92ff24; color: var(--accent); font-size: 12px; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -205,7 +244,7 @@
           <div>
             <span class="label">Online guests can</span>
             <div class="segmented" id="perms" role="group" aria-label="Online guest permissions">
-              <button type="button" data-perms="queue_vote">Add + vote</button>
+              <button type="button" data-perms="queue_vote">Play, add + vote</button>
               <button type="button" data-perms="vote">Vote</button>
               <button type="button" data-perms="scores">Scores only</button>
             </div>
@@ -214,11 +253,17 @@
         <p class="err" id="remoteErr" hidden></p>
       </section>
 
+      <section class="card panel" aria-labelledby="guestsTitle">
+        <header><h2 class="section-title" id="guestsTitle">Who's Here</h2><span class="muted" id="guestCap" style="font-size:13px"></span></header>
+        <ul class="guest-list" id="guestList"></ul>
+      </section>
+
       <section class="card panel" aria-labelledby="nightTitle">
         <header><h2 class="section-title" id="nightTitle">Night</h2></header>
         <dl class="kv" id="nightKv"></dl>
         <div class="row" style="margin-top: var(--s4)">
           <button class="btn btn-quiet btn-sm" id="reindexBtn" type="button"><svg><use href="#i-refresh"/></svg>Re-scan library</button>
+          <button class="btn btn-quiet btn-sm" id="setupBtn" type="button">Run setup</button>
           <button class="btn btn-danger btn-sm" id="newNightBtn" type="button">Start a new night</button>
         </div>
         <details style="margin-top: var(--s4)">
@@ -230,6 +275,21 @@
     </div>
   </main>
 </div>
+
+<dialog class="setup" id="setup" aria-labelledby="setupTitle">
+  <div class="setup-inner">
+    <div class="setup-head">
+      <h2 id="setupTitle"></h2>
+      <p id="setupLead"></p>
+      <div class="steps" aria-hidden="true"><span></span><span></span><span></span></div>
+    </div>
+    <div class="setup-body" id="setupBody"></div>
+    <div class="setup-foot">
+      <button class="btn btn-quiet" id="setupBack" type="button">Back</button>
+      <button class="btn btn-primary" id="setupNext" type="button">Next</button>
+    </div>
+  </div>
+</dialog>
 
 <div class="toast-stack" id="toasts" aria-live="polite" style="bottom: calc(20px + env(safe-area-inset-bottom))"></div>
 
@@ -303,7 +363,8 @@
 
   function render() {
     if (!S.state || !S.state.host) return;
-    renderDeck(); renderQueue(); renderRoom(); renderNight();
+    renderDeck(); renderQueue(); renderRoom(); renderNight(); renderGuests();
+    if (!S.state.host.setup.done && !S.setupShown) { S.setupShown = true; openSetup(); }
     const g = S.state.host.guests;
     $("#guests").textContent = `${g.connected} online${g.connectedRemote ? ` · ${g.connectedRemote} remote` : ""}`;
     for (const b of $("#modes").children) b.setAttribute("aria-pressed", String(b.dataset.mode === S.state.mode));
@@ -464,6 +525,151 @@
   $("#copyRemote").addEventListener("click", async () => {
     const url = S.state.host.join.remoteJoinUrl; if (!url) return;
     try { await navigator.clipboard.writeText(url); toast("Invite link copied."); } catch { prompt("Copy this invite link:", url); }
+  });
+
+  const W = { step: 0, data: null, library: null, media: "", browse: null, browseFor: null, check: null, checking: false, opts: {} };
+
+  async function openSetup() {
+    try { W.data = await api("/api/host/setup"); } catch (e) { return toast(e.message, true); }
+    const d = W.data;
+    W.library = d.current ? d.current.root : (d.found[0] ? d.found[0].root : null);
+    W.media = d.mediaRoot || "";
+    W.browse = null; W.check = null; W.step = 0;
+    W.opts = { cabinetQrPopup: d.cabinetQrPopup, cabinetUpNextPopup: d.cabinetUpNextPopup, tvBoard: d.tvBoard, remoteGuestPerms: d.remoteGuestPerms, remoteMaxGuests: d.remoteMaxGuests };
+    if (!W.library) W.browse = await browse("");
+    renderSetup();
+    if (!$("#setup").open) $("#setup").showModal();
+  }
+
+  async function browse(path) {
+    try { return await api("/api/host/setup/browse?path=" + encodeURIComponent(path || "")); }
+    catch (e) { toast(e.message, true); return null; }
+  }
+
+  function browserHtml(forMedia) {
+    const b = W.browse; if (!b) return "";
+    const lib = !forMedia && b.library;
+    return `<div class="browser">
+      <div class="browser-bar">
+        ${b.parent || b.path ? `<button class="btn btn-quiet btn-sm" data-br="${esc(b.parent || "")}" type="button">Up</button>` : ""}
+        <code title="${esc(b.path || "")}">${esc(b.path || "Choose a drive or folder")}</code>
+        ${forMedia && b.path ? `<button class="btn btn-primary btn-sm" data-usemedia="${esc(b.path)}" type="button">Use this folder</button>` : ""}
+      </div>
+      ${lib ? `<div class="found"><span>HyperSpin found here: ${fmt(lib.systems)} systems</span><button class="btn btn-primary btn-sm" data-uselib="${esc(lib.root)}" type="button">Use this</button></div>` : ""}
+      <ul>${b.dirs.length ? b.dirs.map(d => `<li><button type="button" data-br="${esc(d.path)}">${esc(d.name)}</button></li>`).join("") : `<li><p class="muted" style="margin:0;padding:var(--s3)">No folders in here.</p></li>`}</ul>
+    </div>`;
+  }
+
+  function pct(n, total) { return total ? Math.round(n * 100 / total) : 0; }
+
+  function renderSetup() {
+    const d = W.data, step = W.step;
+    [...$("#setup .steps").children].forEach((el, i) => el.classList.toggle("on", i <= step));
+    const body = $("#setupBody");
+    $("#setupBack").hidden = step === 0;
+    if (step === 0) {
+      $("#setupTitle").textContent = "Where's HyperSpin?";
+      $("#setupLead").textContent = "Pick the HyperSpin folder once. Cabinet Night remembers it and never has to look again.";
+      const libs = [...d.found];
+      if (d.current && !libs.some(l => l.root === d.current.root)) libs.unshift(d.current);
+      const custom = W.library && !libs.some(l => l.root === W.library) ? W.library : null;
+      body.innerHTML = `
+        ${libs.map(l => `<button class="pick" type="button" data-lib="${esc(l.root)}" aria-pressed="${l.root === W.library}">
+          <span class="dot"></span><span><b>${esc(l.root)}</b><small>${fmt(l.systems)} systems · ${esc(l.sampleSystems.slice(0, 4).join(", "))}${l.systems > 4 ? "…" : ""}</small></span></button>`).join("")}
+        ${custom ? `<button class="pick" type="button" data-lib="${esc(custom)}" aria-pressed="true"><span class="dot"></span><span><b>${esc(custom)}</b><small>Chosen by you</small></span></button>` : ""}
+        ${!libs.length && !custom ? `<p class="note">Couldn't spot HyperSpin on its own. Find the folder that has Databases and Media inside it.</p>` : ""}
+        ${W.browse ? browserHtml(false) : `<button class="btn btn-quiet" type="button" id="browseLib">Choose a different folder</button>`}`;
+      $("#setupNext").textContent = "Next";
+      $("#setupNext").disabled = !W.library;
+      const bl = $("#browseLib"); if (bl) bl.onclick = async () => { W.browse = await browse(W.library || ""); renderSetup(); };
+    } else if (step === 1) {
+      $("#setupTitle").textContent = "Artwork";
+      $("#setupLead").textContent = "Wheel logos, box art and video snaps come straight from your HyperSpin Media folders.";
+      const c = W.check;
+      const a = c && c.artwork;
+      body.innerHTML = W.checking || !c ? `<p class="note">Checking your artwork…</p>` : `
+        <div class="cover">
+          ${[["Wheel logos", a.wheel], ["Box art, flyers or snaps", a.art], ["Video snaps", a.video]].map(([k, n]) => `
+            <div class="cover-row"><b>${k}</b><span>${fmt(n)} of ${fmt(a.games)} games</span><div class="meter"><i style="width:${pct(n, a.games)}%"></i></div></div>`).join("")}
+        </div>
+        ${a.partial ? `<p class="muted" style="font-size:13px;margin:0">Checked ${fmt(a.systems)} systems so far. The full scan finishes in the background.</p>` : ""}
+        <p class="note">${a.mediaFolders.length ? "Reading from " + a.mediaFolders.map(esc).join(", ") : "No artwork folders found yet."}${d.hyperhqMedia.length ? " Includes the media folders HyperHQ shared." : ""}</p>
+        ${W.media ? `<div class="toggle-row"><div><h3>Extra artwork folder</h3><p>${esc(W.media)}</p></div><button class="btn btn-quiet btn-sm" type="button" id="clearMedia">Remove</button></div>` : ""}
+        ${W.browse ? browserHtml(true) : `<button class="btn btn-quiet" type="button" id="browseMedia">${W.media ? "Change extra artwork folder" : "Add an artwork folder from somewhere else"}</button>`}`;
+      $("#setupNext").textContent = "Next";
+      $("#setupNext").disabled = W.checking;
+      const bm = $("#browseMedia"); if (bm) bm.onclick = async () => { W.browse = await browse(W.media || W.library); renderSetup(); };
+      const cm = $("#clearMedia"); if (cm) cm.onclick = () => { W.media = ""; runCheck(); };
+    } else {
+      $("#setupTitle").textContent = "The Room";
+      $("#setupLead").textContent = "How the party shows up on the cabinet and for friends joining online. Change any of this later.";
+      const o = W.opts;
+      const sw = (k, t, p, dis) => `<div class="toggle-row"><div><h3>${t}</h3><p>${p}</p></div><label class="switch"><input type="checkbox" data-opt="${k}" ${o[k] ? "checked" : ""} ${dis ? "disabled" : ""} aria-label="${t}"><span></span></label></div>`;
+      body.innerHTML = `
+        ${sw("cabinetQrPopup", "Join QR on the cabinet", d.popupSupported ? "A small card in the corner between games so people can scan in." : "This cabinet's screen can't show it. Guests can still scan from the host console.", !d.popupSupported)}
+        ${sw("cabinetUpNextPopup", "Up-next card", "Shows who's up between games. Never while a game is running.", !d.popupSupported)}
+        ${sw("tvBoard", "Second-screen TV board", "Only if HyperSpin isn't already on the TV.")}
+        <div class="divider" style="margin: var(--s2) 0"></div>
+        <div><span class="label">Online guests can</span>
+          <div class="segmented" role="group" aria-label="Online guests can">
+            ${[["queue_vote", "Play, add + vote"], ["vote", "Vote"], ["scores", "Scores only"]].map(([v, t]) => `<button type="button" data-wperm="${v}" aria-pressed="${o.remoteGuestPerms === v}">${t}</button>`).join("")}
+          </div></div>
+        <div class="toggle-row"><div><h3>Most online guests at once</h3><p>Anyone past this gets turned away and you get a heads-up.</p></div>
+          <input class="field num-field" id="wMax" type="number" inputmode="numeric" min="1" max="64" value="${esc(o.remoteMaxGuests)}" aria-label="Most online guests"></div>`;
+      $("#setupNext").textContent = "Finish";
+      $("#setupNext").disabled = false;
+      $("#wMax").oninput = (e) => { o.remoteMaxGuests = Math.max(1, Math.min(64, parseInt(e.target.value, 10) || 16)); };
+    }
+  }
+
+  async function runCheck() {
+    W.checking = true; W.check = null; W.browse = null; renderSetup();
+    try { W.check = await api("/api/host/setup/check", { method: "POST", body: { library: W.library, mediaRoot: W.media } }); }
+    catch (e) { toast(e.message, true); W.step = 0; }
+    W.checking = false; renderSetup();
+  }
+
+  $("#setupBody").addEventListener("click", async (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.lib) { W.library = b.dataset.lib; W.browse = null; return renderSetup(); }
+    if (b.dataset.br !== undefined) { const r = await browse(b.dataset.br); if (r) W.browse = r; return renderSetup(); }
+    if (b.dataset.uselib) { W.library = b.dataset.uselib; W.browse = null; return renderSetup(); }
+    if (b.dataset.usemedia) { W.media = b.dataset.usemedia; return runCheck(); }
+    if (b.dataset.wperm) { W.opts.remoteGuestPerms = b.dataset.wperm; return renderSetup(); }
+  });
+  $("#setupBody").addEventListener("change", (e) => { if (e.target.dataset.opt) W.opts[e.target.dataset.opt] = e.target.checked; });
+  $("#setupBack").addEventListener("click", () => { W.browse = null; W.step = Math.max(0, W.step - 1); renderSetup(); });
+  $("#setupNext").addEventListener("click", async (e) => {
+    if (W.step === 0) { W.step = 1; return runCheck(); }
+    if (W.step === 1) { W.step = 2; W.browse = null; return renderSetup(); }
+    const r = await act(e.currentTarget, "/api/host/setup", { library: W.library, mediaRoot: W.media, ...W.opts });
+    if (r) $("#setup").close();
+  });
+  $("#setup").addEventListener("cancel", (e) => { if (!S.state.host.setup.done) e.preventDefault(); });
+  $("#setupBtn").addEventListener("click", openSetup);
+
+  let guestsKey = "", guestsTimer = null;
+  function renderGuests() {
+    const g = S.state.host.guests;
+    const key = `${g.connected}|${g.connectedRemote}|${g.total}|${g.remote}`;
+    if (key === guestsKey) return;
+    guestsKey = key;
+    clearTimeout(guestsTimer);
+    guestsTimer = setTimeout(loadGuests, 250);
+  }
+  async function loadGuests() {
+    let r; try { r = await api("/api/host/guests"); } catch { return; }
+    $("#guestCap").textContent = S.state.host.join.remoteEnabled ? `${r.remoteJoined} of ${r.remoteMax} online spots` : "";
+    $("#guestList").innerHTML = r.guests.length ? r.guests.map(x => `<li><span class="nm">${esc(x.name)}</span>${x.remote ? `<span class="tag-online">Online</span>` : ""}
+      <button class="btn btn-danger btn-sm" type="button" data-kick="${esc(x.id)}" data-kname="${esc(x.name)}" data-kremote="${x.remote}">Remove</button></li>`).join("")
+      : `<li><span class="muted">Nobody's connected yet.</span></li>`;
+  }
+  $("#guestList").addEventListener("click", async (e) => {
+    const b = e.target.closest("button[data-kick]"); if (!b) return;
+    if (!confirm(`Remove ${b.dataset.kname}? Their picks, votes and player slots go too.`)) return;
+    const newCode = b.dataset.kremote === "true" && confirm("Also change the online code so the old invite link stops working? Everyone already in stays in.");
+    const r = await act(b, `/api/host/guests/${encodeURIComponent(b.dataset.kick)}/remove`, { newCode });
+    if (r) { guestsKey = ""; loadGuests(); }
   });
 
   boot();

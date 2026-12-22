@@ -52,7 +52,7 @@ Cabinet Night reads each game's player count from your HyperSpin database (`<pla
 - The guest who queued a game is **P1**. Other guests in the room can take the open slots, up to the game's player count.
 - Player slots are colour coded: P1 cyan, P2 magenta, P3 gold, P4 violet. The colours match on phones, the cabinet card and the TV board.
 - In Democracy mode, each player who joins counts toward the pick's ranking, so a full four-player game moves up the queue.
-- Joining doesn't use up a guest's own picks. Online guests (see [Remote Access](#remote-access)) can vote but can't take a slot, because they aren't at the cabinet.
+- Joining doesn't use up a guest's own picks. Online guests (see [Remote Access](#remote-access)) take slots too and are marked with a globe, so everyone can see who's playing from elsewhere.
 
 ### Queue modes
 
@@ -109,7 +109,12 @@ That's it. On Windows, allow Cabinet Night through the firewall on **Private** n
 
 ### What happens on first run
 
-- **Your library is found automatically.** Cabinet Night looks in the HyperSpin folder it's installed in for `Databases` and `Media`, then the usual places (`C:\HyperSpin`, `D:\HyperSpin`, `~/HyperSpin` and so on). You only need to set **HyperSpin Databases folder** if yours lives somewhere unusual.
+- **A short setup runs in the host console.** Open the host console (`http://localhost:8787/host` on the cabinet, or the address from **Show Join Info** with the host PIN on your phone). It asks three things:
+  1. **Where's HyperSpin?** Cabinet Night lists every HyperSpin folder it can see (the one it's installed in, `C:\HyperSpin`, `D:\HyperSpin`, `~/HyperSpin` and so on). Pick one, or browse to it.
+  2. **Artwork.** It counts how many games have wheel logos, box art and video snaps in HyperSpin's `Media` folder, plus any media folders HyperHQ shares with the plugin. Add another artwork folder here if yours lives somewhere else.
+  3. **The room.** Cabinet cards, the optional TV board, what online guests can do and how many can join at once.
+
+  Your answers are saved in `setup.json` in the data folder, so Cabinet Night never has to guess again. Run it again any time with **Run setup** in the host console. A value you later type into HyperHQ's plugin settings takes over from the saved one.
 - **PINs are made for you.** A 4-digit room PIN for guests and a 6-digit host PIN. They stay the same until you change them in settings.
 - **A Scan to join card appears on the HyperSpin screen.** Guests scan it and they're in.
 
@@ -153,8 +158,8 @@ Every setting is on the HyperHQ settings screen. The same settings can also come
 
 | Setting | HyperHQ key | Default | Description |
 |---|---|---|---|
-| Databases folder | `databasesDir` | found automatically | Folder containing `Main Menu/Main Menu.xml`. Set it only if it isn't found. |
-| Media folder | `mediaRoot` | (blank) | EmuMovies-style root: `<root>/<System>/Wheel`, `Video Snaps`, … |
+| Databases folder | `databasesDir` | chosen in setup | Folder containing `Main Menu/Main Menu.xml`. Overrides the setup choice. |
+| Extra artwork folder | `mediaRoot` | (blank) | EmuMovies-style root: `<root>/<System>/Wheel`, `Video Snaps`, … HyperSpin's own `Media` folder is always used. |
 | Room PIN | `roomPin` | generated, 4 digits | PIN guests enter to join |
 | Host PIN | `hostPin` | generated, 6 digits | Opens the host console from a phone. Not needed on the cabinet itself. |
 | Queue mode | `defaultMode` | `democracy` | `democracy`, `host_lock` or `round_robin` |
@@ -168,7 +173,8 @@ Every setting is on the HyperHQ settings screen. The same settings can also come
 | Card duration | `cabinetQrSeconds` | `30` | Seconds a card stays on screen |
 | Card position | `cabinetQrCorner` | `bottom_right` | `bottom_right`, `bottom_left`, `top_right`, `top_left` or `center` |
 | Remote Access | `remoteAccess` | `false` | Private online link for guests off your Wi-Fi |
-| Online guests can | `remoteGuestPerms` | `queue_vote` | `queue_vote`, `vote` or `scores` |
+| Online guests can | `remoteGuestPerms` | `queue_vote` | `queue_vote` (play, add and vote), `vote` or `scores` |
+| Most online guests | `remoteMaxGuests` | `16` | Online joins past this are turned away and you get a heads-up |
 | Online auto-off | `remoteAutoOffHours` | `6` | Hours before online access switches itself off. `0` keeps it on until you stop it. |
 | Launch assist | `launchAssist` | `off` | `navigate_only` adds **Send to wheel**, which moves HyperSpin's selection to the game but never launches it |
 | Port | `lanPort` | `8787` | Port phones connect to |
@@ -208,11 +214,12 @@ When you switch on **Online access** in the host console, or run the **Start Rem
 - You get a random `https://….trycloudflare.com` link. It's new every time and stops working when you switch Remote Access off.
 - Online guests use their own 10-character code, not the room PIN. A fresh code is made every time online access starts. **New code** replaces it and signs online guests out.
 - Online access switches itself off after `remoteAutoOffHours` (6 hours by default), so a forgotten link doesn't stay open overnight.
-- Online guests get a reduced app:
-  - only what `remoteGuestPerms` allows
+- Online guests are full party members by default. They add games, vote and take player slots alongside everyone on the Wi-Fi, and their names carry a globe so the room can see who's remote. Narrow that with `remoteGuestPerms`.
+- Online guests still get a hardened app:
   - images but no video
   - stricter lockouts after wrong codes
-  - no player slots, and never host access
+  - a cap on how many can join (`remoteMaxGuests`)
+  - never host access
 - The host console and TV board aren't reachable over the tunnel.
 
 Traffic passes through Cloudflare's network. Share the link only with people you'd invite.
@@ -272,6 +279,7 @@ The optional **Send to wheel** (`launchAssist = navigate_only`) uses HyperHQ's d
 - It finds artwork in both media layouts, matching by ROM name first, then by title:
   - **HyperSpin:** `Media/<System>/Images/Wheel`, `Images/Artwork1–4`, `Video`
   - **EmuMovies:** `<Media folder>/<System>/Wheel`, `Box`, `Snaps`, `Video Snaps`, …
+  - **Folders HyperHQ shares:** when running inside HyperHQ, Cabinet Night asks for its media folders and adds them automatically. If they change, the artwork refreshes on its own.
 - Phones get small copies only: WebP thumbnails, plus 240p silent previews if ffmpeg is installed. These are cached in the data folder.
 - **Your original files are never modified, moved or deleted.** Cabinet Night ships no ROMs, BIOS files or media, and never downloads artwork.
 - Missing art falls back to the wheel logo, then to a styled title card.
@@ -313,6 +321,7 @@ Cabinet Night is built for a living room: it treats your Wi-Fi as semi-trusted a
 - Online codes are 10 characters from a 32-letter alphabet, about 10<sup>15</sup> possibilities. With the lockouts above, guessing one would take far longer than any party.
 - A fresh code every time online access starts, auto-off after a few hours, and shorter online sessions.
 - **New code** signs every online guest out at once and disconnects them.
+- **Who's Here** in the host console lists everyone connected. **Remove** signs one guest out, drops their picks, votes and player slots, and can change the online code in the same step so they can't come back with the old link.
 
 ## Development
 
@@ -387,13 +396,13 @@ Everything Cabinet Night writes lives in the data folder:
 | Problem | Fix |
 |---|---|
 | Phones can't connect | Make sure phones are on the same Wi-Fi (not a guest network), Cabinet Night is allowed through the firewall on Private networks, and the link uses the cabinet's local IP address. |
-| No artwork | If your media isn't in `HyperSpin/Media`, set **Media folder**, then run **Rebuild Index**. Games without art still show as title cards. |
+| No artwork | Open **Run setup** in the host console. The Artwork step shows how many games it found art for; add your artwork folder there if it's outside `HyperSpin/Media`. Games without art still show as title cards. |
 | No video previews | Install ffmpeg or set `ffmpegPath`. |
 | No card on a Linux cabinet | On Wayland, install `libwayland-client0`; on GNOME, make sure XWayland is on and `libx11-6` is installed. The host console shows the exact reason. |
 | "A game is still playing" | Tap **Game's done** or **Skip** before calling the next game. |
 | Remote Access won't start | Check `tools/cloudflared` exists and the cabinet has internet access. Details are in `logs/cabinet-night.log`. |
 | TV board asks for a link | Switch on **Second-screen TV board** in the host console, then open its link on that screen. Links stop working after **New TV link**. |
-| Library shows 0 games | Set **HyperSpin Databases folder** in the plugin settings, then run **Rebuild Index**. |
+| Library shows 0 games | Open **Run setup** in the host console and pick your HyperSpin folder. |
 | Online joins are paused | Someone kept entering wrong codes. Make a new code from the host console, or wait for the pause to end. |
 
 ## Support

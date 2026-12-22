@@ -20,6 +20,8 @@ public sealed class IndexerService(Db db, Func<AppSettings> settings, ILogger lo
 
     public string CacheDir => Path.Combine(settings().DataDir, "cache");
 
+    public IReadOnlyList<string> ExtraMediaRoots { get; set; } = [];
+
     public static string GameId(string system, string rom)
     {
         var h = SHA1.HashData(Encoding.UTF8.GetBytes(system.ToLowerInvariant() + "\n" + rom.ToLowerInvariant()));
@@ -49,7 +51,7 @@ public sealed class IndexerService(Db db, Func<AppSettings> settings, ILogger lo
                 var found = LibraryLocator.FindDatabases();
                 if (found is null)
                 {
-                    Set(_status with { Running = false, Phase = "not configured", Error = "Couldn't find your HyperSpin Databases folder. Set it in the plugin settings.", FfmpegFound = ffmpeg is not null });
+                    Set(_status with { Running = false, Phase = "not configured", Error = "Cabinet Night doesn't know where HyperSpin is yet. Open the host console and run setup.", FfmpegFound = ffmpeg is not null });
                     return;
                 }
                 log.LogInformation("Found the HyperSpin library at {Dir}", found);
@@ -57,7 +59,7 @@ public sealed class IndexerService(Db db, Func<AppSettings> settings, ILogger lo
             }
             else if (!Directory.Exists(s.DatabasesDir))
             {
-                Set(_status with { Running = false, Phase = "not configured", Error = "The HyperSpin Databases folder in settings doesn't exist.", FfmpegFound = ffmpeg is not null });
+                Set(_status with { Running = false, Phase = "not configured", Error = "The HyperSpin folder Cabinet Night was set up with isn't there any more. Run setup again from the host console.", FfmpegFound = ffmpeg is not null });
                 return;
             }
 
@@ -117,7 +119,7 @@ public sealed class IndexerService(Db db, Func<AppSettings> settings, ILogger lo
     {
         var xml = HyperSpinXml.SystemXmlPath(s.DatabasesDir, sys) ?? throw new FileNotFoundException("system XML missing");
         var games = HyperSpinXml.ReadGames(xml);
-        var media = new MediaScan(MediaScan.RootsFor(sys, s.MediaRoot, s.DatabasesDir));
+        var media = new MediaScan(MediaScan.RootsFor(sys, s.MediaRoot, s.DatabasesDir, ExtraMediaRoots));
 
         var rows = new System.Collections.Concurrent.ConcurrentBag<(XmlGame G, string Id, string? Wheel, string? Art, string? WheelSrc, string? ArtSrc, string? VideoSrc)>();
         await Parallel.ForEachAsync(games, new ParallelOptions { MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount / 2, 1, 4), CancellationToken = ct },

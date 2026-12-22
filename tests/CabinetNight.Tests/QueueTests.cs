@@ -218,7 +218,7 @@ public sealed class QueueTests : IDisposable
     }
 
     [Fact]
-    public void Online_guests_cannot_take_a_player_slot_and_single_player_games_have_none()
+    public void Online_guests_take_player_slots_and_single_player_games_have_none()
     {
         _db.Exec("UPDATE games SET players='1' WHERE id=$id", ("$id", G(2)));
         var sam = NewGuest("Sam");
@@ -227,8 +227,30 @@ public sealed class QueueTests : IDisposable
         _queue.Add(sam, G(2));
         var two = _queue.OrderedUpcoming().Single(r => r.GameId == G(1)).Id;
         var solo = _queue.OrderedUpcoming().Single(r => r.GameId == G(2)).Id;
-        Assert.Equal("remote", _queue.ToggleJoin(online, two).Error);
+        Assert.True(_queue.ToggleJoin(online, two).Ok);
+        var slot = _queue.Snapshot(sam, false).Upcoming.Single(i => i.Id == two).Players[1];
+        Assert.True(slot.Remote);
+        Assert.Equal("Remy", slot.Name);
         Assert.Equal("full", _queue.ToggleJoin(NewGuest("Jo"), solo).Error);
+    }
+
+    [Fact]
+    public void Removing_a_guest_clears_their_picks_votes_and_slots()
+    {
+        var sam = NewGuest("Sam");
+        var remy = _guests.Create("Remy", remote: true).Guest;
+        _queue.Add(sam, G(1));
+        _queue.Add(remy, G(2));
+        var samPick = _queue.OrderedUpcoming().Single(r => r.GameId == G(1)).Id;
+        _queue.ToggleJoin(remy, samPick);
+        _queue.ToggleVote(remy, samPick);
+        Assert.True(_guests.Revoke(remy.Id));
+        _queue.RemoveGuest(remy.Id);
+        var left = _queue.Snapshot(sam, false).Upcoming;
+        Assert.Equal([G(1)], left.Select(i => i.Game.Id));
+        Assert.Single(left[0].Players);
+        Assert.Equal(0, left[0].Votes);
+        Assert.False(_guests.Revoke(remy.Id));
     }
 
     [Fact]

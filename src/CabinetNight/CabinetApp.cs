@@ -66,9 +66,14 @@ public sealed class CabinetApp : IAsyncDisposable
     public bool IsRunning => _lan is not null;
     public bool RemoteUp => _tunnel?.IsRunning == true && _remote is not null;
 
+    AppSettings _plugin;
+    public SetupStore Setup { get; private set; }
+
     public CabinetApp(AppSettings settings, IHyperHqLink? link)
     {
-        _settings = settings;
+        _plugin = settings;
+        Setup = SetupStore.Load(settings.DataDir);
+        _settings = Setup.Apply(settings);
         _link = link;
         _log = Log.For("CabinetNight");
     }
@@ -110,6 +115,7 @@ public sealed class CabinetApp : IAsyncDisposable
         Controller.QueueRanDry += () => Popup.Show("Queue's empty. Scan to pick!");
         Controller.GameCalled += (row, game) => Popup.ShowUpNext(game.Title, game.System, Queue.PlayerNames(row));
 
+        Indexer.ExtraMediaRoots = StoredMediaRoots();
         if (s.IndexOnStart || Db.Long("SELECT COUNT(*) FROM games") == 0) _ = Indexer.StartInBackground();
 
         _lan = WebServer.Build(this, remote: false);
@@ -120,10 +126,13 @@ public sealed class CabinetApp : IAsyncDisposable
 
         WriteJoinQr();
         await AnnounceAsync();
+        _ = DiscoverMediaFoldersAsync();
 
         if (s.CabinetQrOnStart && Popup.Supported)
             _ = Task.Delay(TimeSpan.FromSeconds(8)).ContinueWith(_ => Popup.Show());
     }
+
+    public bool HyperHqConnected => _link?.IsConnected == true;
 
     public bool IsGameRunning() =>
         Queue.ActiveRows().Any(r => r.Status == "playing")
@@ -141,8 +150,18 @@ public sealed class CabinetApp : IAsyncDisposable
         };
     }
 
-    public async Task ApplySettingsAsync(AppSettings next)
+    public async Task SavePrefsAsync(IReadOnlyDictionary<string, string?> prefs, bool? done = null)
     {
+        Setup.Save(_plugin, prefs, done);
+        await ApplySettingsAsync(_plugin, keepRemote: true);
+    }
+
+    public async Task ApplySettingsAsync(AppSettings plugin, bool keepRemote = false)
+    {
+        if (plugin.DataDir != _plugin.DataDir) Setup = SetupStore.Load(plugin.DataDir);
+        _plugin = plugin;
+        var next = Setup.Apply(plugin);
+        if (keepRemote) next = next with { RemoteAccess = _settings.RemoteAccess };
         var cur = _settings;
         if (next.Mock) next = next with { DatabasesDir = cur.DatabasesDir, MediaRoot = cur.MediaRoot };
         var restart = next.LanPort != cur.LanPort || next.LanBind != cur.LanBind || next.DataDir != cur.DataDir
@@ -161,6 +180,7 @@ public sealed class CabinetApp : IAsyncDisposable
             _ = Indexer.StartInBackground();
         if (next.RemoteAccess != cur.RemoteAccess) await SetRemoteAsync(next.RemoteAccess);
         if (next.RemoteGuestPerms != cur.RemoteGuestPerms) Hub.Broadcast("state");
+        if (next.CabinetQrPopup != cur.CabinetQrPopup || next.TvBoard != cur.TvBoard) WriteJoinQr();
         Hub.Broadcast("state", "queue", "votes");
     }
 
@@ -341,6 +361,7 @@ public sealed class CabinetApp : IAsyncDisposable
     {
         var j = GetJoinInfo();
         var msg = $"Join at {j.LanUrls[0].Split('#')[0]} with PIN {j.Pin}";
+        if (!Setup.Done) msg = $"Finish setup at {j.LanUrls[0].Split('#')[0].TrimEnd('/')}/host (host PIN {j.HostPin}). " + msg;
         if (j.RemoteUp) msg += $" | Online: {j.RemoteUrl} code {j.RemotePin}";
         return msg;
     }
@@ -351,7 +372,40 @@ public sealed class CabinetApp : IAsyncDisposable
         try { await _link.StatusUpdateAsync("ready", JoinMessage()); } catch { }
     }
 
-    public Task NotifyLinkReadyAsync() => AnnounceAsync();
+    public async Task NotifyLinkReadyAsync()
+    {
+        await AnnounceAsync();
+        await DiscoverMediaFoldersAsync();
+    }
+
+    IReadOnlyList<string> StoredMediaRoots()
+    {
+        try
+        {
+            var raw = Db.Get("hyperhq_media_roots");
+            return raw is null ? [] : System.Text.Json.JsonSerializer.Deserialize<List<string>>(raw)?.Where(Directory.Exists).ToList() ?? [];
+        }
+        catch { return []; }
+    }
+
+    async Task DiscoverMediaFoldersAsync()
+    {
+        if (_link is null || !_link.IsConnected || Indexer is null) return;
+        try
+        {
+            var res = await _link.RequestDataAsync("getMediaFolders", new { });
+            if (!res.Success) { _log.LogInformation("HyperHQ getMediaFolders: {Err}", res.Error ?? "no data"); return; }
+            var roots = MediaScan.RootsFrom(res);
+            if (roots.Count == 0) return;
+            var current = Indexer.ExtraMediaRoots;
+            if (current.Count == roots.Count && current.All(r => roots.Contains(r, StringComparer.OrdinalIgnoreCase))) return;
+            Indexer.ExtraMediaRoots = roots;
+            Db.Set("hyperhq_media_roots", System.Text.Json.JsonSerializer.Serialize(roots));
+            _log.LogInformation("HyperHQ shared {Count} media folders; refreshing artwork", roots.Count);
+            _ = Indexer.StartInBackground();
+        }
+        catch (Exception ex) { _log.LogDebug("media folder discovery failed: {Msg}", ex.Message); }
+    }
 
     public bool Can(Guest g, string action)
     {
@@ -362,6 +416,7 @@ public sealed class CabinetApp : IAsyncDisposable
             "add" => p == RemoteGuestPerms.QueueVote,
             "vote" => p is RemoteGuestPerms.QueueVote or RemoteGuestPerms.Vote,
             "score" => true,
+            "play" => p == RemoteGuestPerms.QueueVote,
             _ => false,
         };
     }
@@ -383,11 +438,13 @@ public sealed class CabinetApp : IAsyncDisposable
                 launchMessage = Controller.LastLaunchMessage,
                 index = idx,
                 guests = new { total = Guests.Count(), remote = Guests.Count(true), connected = Hub.Count(), connectedRemote = Hub.Count(true) },
+                setup = new { done = Setup.Done, completedAt = Setup.CompletedAt },
                 settings = new
                 {
                     autoAdvance = s.AutoAdvance, maxPerGuest = s.MaxPerGuest, requeueCooldownMin = s.RequeueCooldownMin,
                     launchAssist = s.LaunchAssist == LaunchAssist.NavigateOnly ? "navigate_only" : "off",
                     databasesDir = s.DatabasesDir, mediaRoot = s.MediaRoot, dataDir = s.DataDir, mock = s.Mock, tvBoard = s.TvBoard,
+                    cabinetQrPopup = s.CabinetQrPopup, cabinetUpNextPopup = s.CabinetUpNextPopup, remoteMaxGuests = s.RemoteMaxGuests,
                 },
             };
         }
@@ -402,7 +459,7 @@ public sealed class CabinetApp : IAsyncDisposable
             you = new
             {
                 id = viewer.Id, name = viewer.Name, isHost = viewer.IsHost && !remote, remote,
-                canAdd = Can(viewer, "add"), canVote = Can(viewer, "vote"), canScore = Can(viewer, "score"),
+                canAdd = Can(viewer, "add"), canVote = Can(viewer, "vote"), canScore = Can(viewer, "score"), canPlay = Can(viewer, "play"),
             },
             limits = new { maxPerGuest = s.MaxPerGuest, cooldownMin = s.RequeueCooldownMin },
             library = new { games = idx.Games, indexing = idx.Running, ready = idx.Games > 0 || Db.Long("SELECT COUNT(*) FROM games") > 0 },

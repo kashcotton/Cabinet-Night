@@ -247,7 +247,6 @@ public sealed class QueueService(Db db, Catalog catalog, SessionService session,
             var left = db.Exec("DELETE FROM queue_players WHERE queue_id=$q AND guest_id=$g", ("$q", queueId), ("$g", guest.Id));
             if (left > 0) return OpResult.Success(new { joined = false }, "You left that game.");
 
-            if (guest.Remote) return OpResult.Fail("remote", "Player slots are for people at the cabinet. You can still vote.");
             var game = catalog.Get(row.GameId);
             var max = MaxPlayers(game?.Players);
             if (row.Crew + 1 >= max)
@@ -257,6 +256,14 @@ public sealed class QueueService(Db db, Catalog catalog, SessionService session,
             return OpResult.Success(new { joined = true, slot = row.Crew + 2 }, $"You're Player {row.Crew + 2}.");
         });
     }
+
+    public int RemoveGuest(string guestId) => db.Tx(() =>
+    {
+        var n = db.Exec("DELETE FROM queue_players WHERE guest_id=$g AND queue_id IN (SELECT id FROM queue WHERE status IN ('queued','ready'))", ("$g", guestId));
+        n += db.Exec("DELETE FROM votes WHERE guest_id=$g AND queue_id IN (SELECT id FROM queue WHERE status IN ('queued','ready'))", ("$g", guestId));
+        n += db.Exec("UPDATE queue SET status='skipped' WHERE guest_id=$g AND status='queued'", ("$g", guestId));
+        return n;
+    });
 
     public OpResult Remove(Guest guest, long queueId)
     {

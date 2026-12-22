@@ -196,6 +196,8 @@ label.label { display: block; margin: 0 0 var(--s2); font-size: 13px; font-weigh
 .switch span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--text-muted); transition: transform 200ms var(--ease-out), background-color 200ms; }
 .switch input:checked + span { background: var(--cta); border-color: var(--cta-edge); }
 .switch input:checked + span::after { transform: translateX(22px); background: #fff; }
+.switch input:disabled + span { opacity: 0.4; }
+.switch input:disabled { cursor: not-allowed; }
 .switch input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 3px; }
 
 .toast-stack { position: fixed; left: 0; right: 0; bottom: calc(84px + env(safe-area-inset-bottom)); display: grid; justify-items: center; gap: var(--s2); padding: 0 var(--s4); pointer-events: none; z-index: 60; }

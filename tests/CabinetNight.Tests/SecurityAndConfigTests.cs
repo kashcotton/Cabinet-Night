@@ -203,6 +203,73 @@ public class ConfigTests
     }
 
     [Fact]
+    public void Setup_choices_stick_until_the_plugin_setting_changes()
+    {
+        var dir = Directory.CreateTempSubdirectory("cn-setup-");
+        try
+        {
+            var plugin = new AppSettings { DataDir = dir.FullName };
+            var store = SetupStore.Load(dir.FullName);
+            Assert.False(store.Done);
+            store.Save(plugin, new Dictionary<string, string?> { ["databasesDir"] = "/hs/Databases", ["tvBoard"] = "true", ["roomPin"] = "1111" }, done: true);
+
+            var again = SetupStore.Load(dir.FullName);
+            Assert.True(again.Done);
+            var applied = again.Apply(plugin);
+            Assert.Equal("/hs/Databases", applied.DatabasesDir);
+            Assert.True(applied.TvBoard);
+            Assert.Equal(plugin.RoomPin, applied.RoomPin);
+
+            var changed = again.Apply(plugin with { DatabasesDir = "/other/Databases", TvBoard = true });
+            Assert.Equal("/other/Databases", changed.DatabasesDir);
+        }
+        finally { dir.Delete(true); }
+    }
+
+    [Fact]
+    public void Library_inspection_accepts_root_or_databases_and_browsing_lists_only_folders()
+    {
+        var root = Directory.CreateTempSubdirectory("cn-insp-").FullName;
+        try
+        {
+            var fx = MockFixtures.Ensure(Path.Combine(root, "HyperSpin"));
+            var hs = Directory.GetParent(fx.DatabasesDir)!.FullName;
+            File.WriteAllText(Path.Combine(hs, "secret.txt"), "x");
+            Assert.Equal(fx.DatabasesDir, Indexer.LibraryLocator.Inspect(hs)!.DatabasesDir);
+            Assert.Equal(hs, Indexer.LibraryLocator.Inspect(fx.DatabasesDir)!.Root);
+            Assert.Null(Indexer.LibraryLocator.Inspect(root));
+            Assert.Null(Indexer.LibraryLocator.Inspect("relative/path"));
+            var b = Indexer.LibraryLocator.Browse(hs);
+            Assert.NotNull(b.Library);
+            Assert.DoesNotContain(b.Dirs, d => d.Name == "secret.txt");
+            Assert.Contains(b.Dirs, d => d.Name == "Databases");
+            Assert.Null(Indexer.LibraryLocator.Browse("../../etc").Path);
+
+            var cov = Indexer.ArtworkCheck.Run(fx.DatabasesDir, fx.MediaRoot, [], TimeSpan.FromSeconds(10));
+            Assert.Equal(28, cov.Games);
+            Assert.True(cov.Art > 10);
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
+    public void Media_folders_from_hyperhq_are_found_in_any_shape()
+    {
+        var root = Directory.CreateTempSubdirectory("cn-hqm-").FullName;
+        try
+        {
+            var media = Directory.CreateDirectory(Path.Combine(root, "Media")).FullName;
+            var json = System.Text.Json.JsonDocument.Parse(System.Text.Json.JsonSerializer.Serialize(new
+            {
+                folders = new object[] { new { path = media }, "not a path", new { nested = new[] { root, Path.Combine(root, "missing") } } },
+            })).RootElement;
+            var found = Indexer.MediaScan.DirectoriesIn(json);
+            Assert.Equal([media, Path.TrimEndingDirectorySeparator(root)], found.Select(Path.TrimEndingDirectorySeparator));
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
     public void Tv_board_is_off_unless_asked_for()
     {
         Assert.False(new AppSettings().TvBoard);

@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using CabinetNight.Config;
 using CabinetNight.Domain;
+using CabinetNight.Indexer;
 
 namespace CabinetNight.Server;
 
@@ -12,6 +13,8 @@ public sealed record HostLoginReq(string? HostPin);
 public sealed record QueueIdReq(long? QueueId);
 public sealed record MoveReq(long QueueId, int ToIndex);
 public sealed record ToggleReq(bool Enabled);
+public sealed record RemoveGuestReq(bool NewCode);
+public sealed record SetupReq(string? Library, string? MediaRoot, bool? TvBoard, bool? CabinetQrPopup, bool? CabinetUpNextPopup, int? RemoteMaxGuests, string? RemoteGuestPerms);
 public sealed record PermsReq(string? Perms);
 public sealed record RenameReq(string? Name);
 public sealed record PopupReq(bool Force);
@@ -73,6 +76,11 @@ public static partial class Api
                     return Err("bad_pin", "That code isn't right. Check the link the host shared.", 401);
                 }
                 app.RemotePinFails.Success(client);
+                if (app.Guests.Count(true) >= app.Settings.RemoteMaxGuests)
+                {
+                    app.SecurityAlert("remote-full", $"An online guest couldn't join because {app.Settings.RemoteMaxGuests} online guests are already in. Raise the limit in setup if you expected more.");
+                    return Err("full", "This party is full for online guests. Ask the host.", 403);
+                }
             }
             else
             {
@@ -171,6 +179,7 @@ public static partial class Api
         {
             if (Me(ctx) is not { } g) return NeedJoin();
             if (Limited(ctx, "vote", g)) return Err("rate_limited", "Slow down a little.", 429);
+            if (!app.Can(g, "play")) return Err("forbidden", "The host has player slots switched off for online guests.", 403);
             var r = app.Queue.ToggleJoin(g, id);
             if (r.Ok) app.Hub.Broadcast("state", "queue", "votes");
             return R(r);
@@ -375,15 +384,15 @@ public static partial class Api
         host.MapPost("/remote/perms", async (HttpContext ctx, PermsReq req) =>
         {
             if (Gate(ctx, out _) is { } e) return e;
-            var vals = new Dictionary<string, string?> { ["remoteGuestPerms"] = req.Perms };
-            await app.ApplySettingsAsync(AppSettings.From(vals, app.Settings));
+            if (req.Perms is not ("queue_vote" or "vote" or "scores")) return Err("invalid", "Unknown permission.", 400);
+            await app.SavePrefsAsync(new Dictionary<string, string?> { ["remoteGuestPerms"] = req.Perms });
             return R(OpResult.Success(message: "Online guest permissions updated."));
         });
 
         host.MapPost("/tv", async (HttpContext ctx, ToggleReq req) =>
         {
             if (Gate(ctx, out _) is { } e) return e;
-            await app.ApplySettingsAsync(AppSettings.From(new Dictionary<string, string?> { ["tvBoard"] = req.Enabled ? "true" : "false" }, app.Settings));
+            await app.SavePrefsAsync(new Dictionary<string, string?> { ["tvBoard"] = req.Enabled ? "true" : "false" });
             return R(OpResult.Success(message: req.Enabled ? "TV board on." : "TV board off."));
         });
 
@@ -393,6 +402,105 @@ public static partial class Api
             app.Secrets.RotateDisplayKey(app.Settings);
             return R(OpResult.Success(new { url = app.TvUrl() }, "New TV link made. Screens using the old one will ask for the new link."));
         });
+
+        host.MapGet("/guests", (HttpContext ctx) =>
+        {
+            if (Gate(ctx, out _) is { } e) return e;
+            var list = app.Hub.Connected()
+                .Where(c => !c.Guest.IsHost)
+                .OrderBy(c => c.Guest.Remote).ThenBy(c => c.Guest.Name, StringComparer.OrdinalIgnoreCase)
+                .Select(c => new { id = c.Guest.Id, name = c.Guest.Name, remote = c.Guest.Remote, tabs = c.Tabs });
+            return Results.Json(new { guests = list, remoteMax = app.Settings.RemoteMaxGuests, remoteJoined = app.Guests.Count(true) }, StateHub.Json);
+        });
+
+        host.MapPost("/guests/{id}/remove", async (HttpContext ctx, string id, RemoveGuestReq req) =>
+        {
+            if (Gate(ctx, out _) is { } e) return e;
+            if (id.Length is 0 or > 64) return Err("invalid", "Unknown guest.", 400);
+            var target = app.Hub.Connected().Select(c => c.Guest).FirstOrDefault(g => g.Id == id);
+            if (target is { IsHost: true }) return Err("invalid", "You can't remove the host.", 400);
+            if (!app.Guests.Revoke(id)) return Err("not_found", "That guest has already left.", 404);
+            app.Queue.RemoveGuest(id);
+            await app.Hub.CloseGuestAsync(id, "The host removed you from the party.");
+            var msg = $"Removed {target?.Name ?? "that guest"}. Their picks, votes and player slots are gone.";
+            if (req.NewCode && app.RemoteUp)
+            {
+                app.RotateRemotePin();
+                msg += " The online code changed, so only people you send the new link to can join.";
+            }
+            app.Hub.Broadcast("state", "queue", "votes");
+            return R(OpResult.Success(message: msg));
+        });
+
+        host.MapGet("/setup", (HttpContext ctx) =>
+        {
+            if (Gate(ctx, out _) is { } e) return e;
+            var s = app.Settings;
+            var extra = app.Indexer.ExtraMediaRoots.SelectMany(r => new[] { r, Directory.GetParent(r)?.FullName ?? r }).ToList();
+            return Results.Json(new
+            {
+                done = app.Setup.Done,
+                current = LibraryLocator.Inspect(s.DatabasesDir),
+                found = LibraryLocator.FindAll(extraRoots: extra).Take(8).ToList(),
+                mediaRoot = s.MediaRoot,
+                hyperhqMedia = app.Indexer.ExtraMediaRoots,
+                hyperhqConnected = app.HyperHqConnected,
+                tvBoard = s.TvBoard,
+                cabinetQrPopup = s.CabinetQrPopup,
+                cabinetUpNextPopup = s.CabinetUpNextPopup,
+                popupSupported = app.Popup.Supported,
+                remoteMaxGuests = s.RemoteMaxGuests,
+                remoteGuestPerms = AppSettings.PermsToWire(s.RemoteGuestPerms),
+            }, StateHub.Json);
+        });
+
+        host.MapGet("/setup/browse", (HttpContext ctx, string? path) =>
+        {
+            if (Gate(ctx, out _) is { } e) return e;
+            if (path is { Length: > 1024 }) return Err("invalid", "That path is too long.", 400);
+            return Results.Json(LibraryLocator.Browse(path), StateHub.Json);
+        });
+
+        host.MapPost("/setup/check", async (HttpContext ctx, SetupReq req) =>
+        {
+            if (Gate(ctx, out _) is { } e) return e;
+            if (!app.Limiter.TryTake("setup", WebServer.Client(ctx))) return Err("rate_limited", "One check at a time.", 429);
+            if (SetupProblem(req, out var lib, out var media) is { } bad) return bad;
+            var cov = await Task.Run(() => ArtworkCheck.Run(lib!.DatabasesDir, media, app.Indexer.ExtraMediaRoots, TimeSpan.FromSeconds(8), ctx.RequestAborted));
+            return Results.Json(new { library = lib, artwork = cov }, StateHub.Json);
+        });
+
+        host.MapPost("/setup", async (HttpContext ctx, SetupReq req) =>
+        {
+            if (Gate(ctx, out _) is { } e) return e;
+            if (SetupProblem(req, out var lib, out var media) is { } bad) return bad;
+            var prefs = new Dictionary<string, string?>
+            {
+                ["databasesDir"] = lib!.DatabasesDir,
+                ["mediaRoot"] = media,
+            };
+            if (req.TvBoard is { } tv) prefs["tvBoard"] = tv ? "true" : "false";
+            if (req.CabinetQrPopup is { } qr) prefs["cabinetQrPopup"] = qr ? "true" : "false";
+            if (req.CabinetUpNextPopup is { } un) prefs["cabinetUpNextPopup"] = un ? "true" : "false";
+            if (req.RemoteMaxGuests is { } max) prefs["remoteMaxGuests"] = Math.Clamp(max, 1, 64).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            if (req.RemoteGuestPerms is "queue_vote" or "vote" or "scores") prefs["remoteGuestPerms"] = req.RemoteGuestPerms;
+            var sameLibrary = string.Equals(app.Settings.DatabasesDir, lib.DatabasesDir, StringComparison.OrdinalIgnoreCase)
+                              && string.Equals(app.Settings.MediaRoot, media, StringComparison.OrdinalIgnoreCase);
+            await app.SavePrefsAsync(prefs, done: true);
+            if (sameLibrary) _ = app.Indexer.StartInBackground();
+            app.Hub.Broadcast("state");
+            return R(OpResult.Success(message: $"All set. Cabinet Night will always use {lib.Root}."));
+        });
+
+        static IResult? SetupProblem(SetupReq req, out LibraryInfo? lib, out string media)
+        {
+            lib = LibraryLocator.Inspect(req.Library);
+            media = req.MediaRoot?.Trim() ?? "";
+            if (lib is null) return Err("not_hyperspin", "That folder doesn't look like HyperSpin. Pick the folder that has Databases and Media inside it.", 400);
+            if (media.Length > 1024 || media.Length > 0 && (!Path.IsPathFullyQualified(media) || !Directory.Exists(media)))
+                return Err("bad_media", "That artwork folder doesn't exist.", 400);
+            return null;
+        }
 
         host.MapPost("/remote/rotate", (HttpContext ctx) =>
         {

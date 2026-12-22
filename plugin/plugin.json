@@ -74,14 +74,14 @@
       "type": "string",
       "browse": "directory",
       "placeholder": "C:/HyperSpin/Databases",
-      "description": "Leave blank to find it automatically: Cabinet Night looks in the HyperSpin folder it's installed in, then the usual places. Set it only if your Databases folder lives somewhere else."
+      "description": "Chosen once in the host console's first-run setup. Only fill this in to override it."
     },
     {
       "key": "mediaRoot",
       "label": "Media folder (EmuMovies)",
       "type": "string",
       "browse": "directory",
-      "description": "Optional. Root that contains one folder per system with Wheel, Box, Video Snaps, etc. HyperSpin's own Media folder next to Databases is also checked."
+      "description": "Optional extra artwork folder. HyperSpin's own Media folder and any folders HyperHQ shares are used automatically."
     },
     {
       "key": "roomPin",
@@ -163,7 +163,7 @@
       "label": "Show who's up next on the cabinet screen",
       "type": "boolean",
       "defaultValue": true,
-      "description": "When you call the next game, a card shows the game and its players (P1, P2…) so everyone knows who's up. Never shown during a game."
+      "description": "When you call the next game, a card shows the game and its players (P1, P2\u2026) so everyone knows who's up. Never shown during a game."
     },
     {
       "key": "tvBoard",
@@ -231,6 +231,13 @@
       "description": "Closes the online link automatically so it is never left open by accident. 0 keeps it open until you turn it off."
     },
     {
+      "key": "remoteMaxGuests",
+      "label": "Most online guests at once",
+      "type": "number",
+      "defaultValue": 16,
+      "description": "Online joins past this are turned away and the host gets a heads-up."
+    },
+    {
       "key": "remoteGuestPerms",
       "label": "Online guests can",
       "type": "select",
@@ -238,7 +245,7 @@
       "options": [
         {
           "value": "queue_vote",
-          "label": "Add games and vote"
+          "label": "Play, add games and vote"
         },
         {
           "value": "vote",

@@ -85,6 +85,24 @@ public sealed class StateHub(ILogger log)
         });
     }
 
+    public IReadOnlyList<(Guest Guest, int Tabs)> Connected() =>
+        _conns.Values.GroupBy(c => c.Guest.Id).Select(g => (g.First().Guest, g.Count())).ToList();
+
+    public async Task CloseGuestAsync(string guestId, string reason)
+    {
+        foreach (var (id, c) in _conns.ToArray())
+        {
+            if (c.Guest.Id != guestId) continue;
+            _conns.TryRemove(id, out _);
+            try
+            {
+                await SendRawAsync(c, JsonSerializer.Serialize(new { type = "closed", data = new { reason } }, Json), CancellationToken.None);
+                await c.Ws.CloseAsync(WebSocketCloseStatus.PolicyViolation, reason, CancellationToken.None);
+            }
+            catch { }
+        }
+    }
+
     public void UpdateGuest(Guest g)
     {
         foreach (var c in _conns.Values.Where(c => c.Guest.Id == g.Id)) c.Guest = g;

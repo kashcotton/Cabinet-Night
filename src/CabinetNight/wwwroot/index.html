@@ -92,6 +92,7 @@
   .q-row.is-joined { border-color: #00f0ff66; }
   .crew { grid-column: 3 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: -2px; }
   .slot { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px 2px 3px; border-radius: var(--radius-pill); border: 1px solid var(--slot); font-size: 12px; font-weight: 600; color: var(--text-strong); max-width: 100%; }
+  .slot svg.online { width: 12px; height: 12px; color: var(--accent); }
   .slot b { font: 700 10px/1 var(--font-display); background: var(--slot); color: var(--bg); padding: 3px 6px; border-radius: var(--radius-pill); }
   .slot.open { border-style: dashed; color: var(--text-muted); }
   .slot.open b { background: transparent; color: var(--text-muted); border: 1px dashed var(--text-muted); padding: 2px 5px; }
@@ -437,7 +438,7 @@
     ws.onclose = () => {
       clearInterval(pingT);
       S.ws = null; S.wsOk = false; setConn(false);
-      if (S.closedReason && S.remote) { showJoin(S.closedReason); S.closedReason = null; return; }
+      if (S.closedReason) { showJoin(S.closedReason); S.closedReason = null; return; }
       if ($("#app").hidden) return;
       startPolling();
       const delay = Math.min(10000, 1000 * Math.pow(1.6, S.retry = (S.retry || 0) + 1));
@@ -505,7 +506,7 @@
     const lib = S.state && S.state.library;
     const el = $("#libraryNote");
     if (lib && lib.indexing && !lib.ready) el.innerHTML = `<p class="banner"><b>Loading the game library…</b> Games appear here as the cabinet finishes scanning.</p>`;
-    else if (S.remote && S.state && !S.state.you.canAdd) el.innerHTML = `<p class="banner">You're joining online: ${S.state.you.canVote ? "vote on the queue and post scores" : "follow along and post scores"}. Guests at the cabinet add the games.</p>`;
+    else if (S.remote && S.state && !S.state.you.canAdd) el.innerHTML = `<p class="banner">You're joining online: ${S.state.you.canVote ? "vote on the queue and post scores" : "follow along and post scores"}. The host picked what online guests can do.</p>`;
     else el.innerHTML = "";
   }
 
@@ -682,11 +683,11 @@
 
   function crewLine(it) {
     if (it.maxPlayers < 2 && it.players.length < 2) return "";
-    const slots = it.players.map(p => `<span class="slot p${p.slot}${p.mine ? " me" : ""}"><b>P${p.slot}</b>${esc(p.mine ? "You" : p.name)}</span>`);
+    const slots = it.players.map(p => `<span class="slot p${p.slot}${p.mine ? " me" : ""}"><b>P${p.slot}</b>${esc(p.mine ? "You" : p.name)}${p.remote && !p.mine ? `<svg class="online" aria-label="online"><use href="#i-globe"/></svg>` : ""}</span>`);
     const shownMax = Math.min(it.maxPlayers, 4);
     for (let n = it.players.length + 1; n <= shownMax; n++) slots.push(`<span class="slot open p${n}"><b>P${n}</b>Open</span>`);
     const full = it.players.length >= it.maxPlayers;
-    const canJoin = !it.mine && !S.remote && (it.joined || !full);
+    const canJoin = !it.mine && S.state && S.state.you.canPlay !== false && (it.joined || !full);
     const btn = canJoin
       ? `<button class="join-btn" type="button" data-join="${it.id}" aria-pressed="${it.joined}">${it.joined ? "Leave" : "Join as P" + (it.players.length + 1)}</button>`
       : "";

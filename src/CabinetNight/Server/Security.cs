@@ -68,6 +68,13 @@ public sealed class GuestService(Db db)
         Refresh(g.Id);
     }
 
+    public bool Revoke(string id)
+    {
+        var n = db.Exec("UPDATE guests SET revoked=1 WHERE id=$id AND is_host=0 AND revoked=0", ("$id", id));
+        Refresh(id);
+        return n > 0;
+    }
+
     public int RevokeAllRemote()
     {
         var n = db.Exec("UPDATE guests SET revoked=1 WHERE remote=1 AND revoked=0");
@@ -176,6 +183,7 @@ public sealed class RateLimiter(Func<DateTimeOffset>? clock = null)
         ["score"] = new(4, 1 / 20.0),
         ["search"] = new(20, 4),
         ["host"] = new(30, 5),
+        ["setup"] = new(2, 1 / 4.0),
         ["any"] = new(120, 10),
     };
 
