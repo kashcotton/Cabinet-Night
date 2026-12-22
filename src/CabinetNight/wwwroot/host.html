@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0915">
+<meta name="color-scheme" content="dark">
+<title>Cabinet Night · Host</title>
+<link rel="icon" href="/brand/CabinetNight-Icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
+<link rel="stylesheet" href="/theme.css">
+<style>
+  .topbar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: var(--s3); padding: calc(var(--s2) + env(safe-area-inset-top)) var(--s4) var(--s2); background: #0a0915f2; border-bottom: 1px solid var(--hairline); backdrop-filter: saturate(140%) blur(10px); }
+  .topbar .logo { height: 34px; width: auto; margin-left: -6px; }
+  .topbar .role { padding: 3px 10px; border-radius: var(--radius-pill); border: 1px solid var(--live); color: var(--live); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+  .topbar .spacer { flex: 1; }
+  .conn { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+  .conn[data-state="down"] { background: var(--gold); animation: live-pulse 1.2s infinite; }
+  .guests { font-size: 13px; color: var(--text-muted); }
+
+  .page { width: min(1120px, 100%); margin: 0 auto; padding: var(--s4) var(--s4) calc(var(--s7) + env(safe-area-inset-bottom)); display: grid; gap: var(--s5); }
+  @media (min-width: 900px) { .page { grid-template-columns: 1.25fr 1fr; align-items: start; } .col { display: grid; gap: var(--s5); } }
+  .col { display: grid; gap: var(--s5); align-content: start; }
+
+  .panel { padding: var(--s4); }
+  .panel > header { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin-bottom: var(--s4); }
+
+  .deck { padding: var(--s4); border-radius: var(--radius-card); border: 1px solid var(--card-border); background: var(--card); }
+  .deck[data-kind="playing"] { border-color: var(--live); background: linear-gradient(145deg, #0f2a35, #191725 70%); }
+  .deck[data-kind="ready"] { border-color: var(--gold); }
+  .deck-main { display: grid; grid-template-columns: 76px 1fr; gap: var(--s4); align-items: center; }
+  .deck-main.no-art { grid-template-columns: 1fr; }
+  .deck .art { width: 76px; aspect-ratio: 3 / 4; border-radius: var(--radius); overflow: hidden; }
+  .deck h1 { margin: 4px 0; font: 700 24px/1.15 var(--font-display); color: var(--text-strong); overflow-wrap: anywhere; }
+  .deck p { margin: 0; color: var(--text); font-size: 14px; }
+  .status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--live); }
+  .status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: live-pulse 1.6s infinite; }
+  .status.is-ready { color: var(--gold); }
+  .status.is-ready::before { animation: none; }
+  .status.is-idle { color: var(--text-muted); }
+  .status.is-idle::before { animation: none; }
+  .deck-actions .btn { white-space: nowrap; }
+  .deck-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--s2); margin-top: var(--s4); }
+  .launch-msg { margin-top: var(--s3); padding: var(--s3); border-radius: var(--radius); background: #0a091599; font-size: 14px; color: var(--text); }
+
+  .hint { display: grid; grid-template-columns: 1fr auto; gap: var(--s3); align-items: center; margin-top: var(--s3); padding: var(--s3); border-radius: var(--radius); border: 1px solid #ffda6466; background: var(--gold-soft); }
+  .hint p { margin: 0; color: var(--text-strong); font-size: 14px; }
+  .hint .acts { display: flex; gap: var(--s2); }
+
+  .poster { width: 100%; height: 100%; display: grid; place-items: center; overflow: hidden; background: linear-gradient(160deg, hsl(var(--h, 250) 45% 24%), #14121f 80%); }
+  .poster > img.art { width: 100%; height: 100%; object-fit: cover; }
+  .poster > img.wheel { width: 86%; object-fit: contain; }
+  .poster > .ttl { padding: 8%; font: 700 10px/1.1 var(--font-display); color: var(--text-strong); text-align: center; text-transform: uppercase; overflow-wrap: anywhere; }
+
+  .q-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
+  .q-row { display: grid; grid-template-columns: 24px 40px 1fr auto; gap: var(--s3); align-items: center; padding: var(--s2); border-radius: var(--radius); background: var(--surface); border: 1px solid var(--hairline); }
+  .q-row .pos { font: 700 16px/1 var(--font-display); color: var(--text-muted); text-align: center; }
+  .q-row .thumb { width: 40px; aspect-ratio: 3 / 4; border-radius: 5px; overflow: hidden; }
+  .q-row .title { font-weight: 600; color: var(--text-strong); line-height: 1.25; overflow-wrap: anywhere; }
+  .q-row .meta { font-size: 13px; color: var(--text-muted); }
+  .q-row .acts { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+  .q-row .icon-btn { width: 40px; height: 40px; }
+  .votes { display: inline-flex; align-items: center; gap: 4px; min-width: 44px; justify-content: center; font-weight: 700; color: var(--text-strong); }
+  .votes svg { width: 16px; height: 16px; color: var(--vote); }
+  .empty { padding: var(--s5); text-align: center; color: var(--text); border: 1px dashed #ffffff26; border-radius: var(--radius-card); }
+
+  .qr-wrap { display: grid; grid-template-columns: minmax(150px, 210px) 1fr; gap: var(--s4); align-items: center; }
+  @media (max-width: 420px) { .qr-wrap { grid-template-columns: 1fr; justify-items: center; text-align: center; } }
+  .qr { width: 100%; aspect-ratio: 1; border-radius: var(--radius-card); overflow: hidden; background: var(--text-strong); }
+  .qr svg { width: 100%; height: 100%; display: block; }
+  .pin-big { margin: 2px 0 var(--s2); font: 700 40px/1 var(--font-display); letter-spacing: 0.18em; color: var(--text-strong); }
+  .url { font-size: 14px; color: var(--text); overflow-wrap: anywhere; }
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: var(--s2) var(--s4); margin: 0; font-size: 14px; }
+  .kv dt { color: var(--text-muted); }
+  .kv dd { margin: 0; color: var(--text-strong); overflow-wrap: anywhere; }
+  .divider { height: 1px; background: var(--hairline); margin: var(--s5) 0; }
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); }
+  .toggle-row h3 { margin: 0; font-size: 16px; color: var(--text-strong); }
+  .toggle-row p { margin: 2px 0 0; font-size: 14px; color: var(--text-muted); }
+  .err { margin-top: var(--s3); color: var(--danger); font-size: 14px; font-weight: 600; }
+  .stack { display: grid; gap: var(--s3); }
+  .row { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
+
+  .login { min-height: 100dvh; display: grid; place-content: center; padding: var(--s5); }
+  .login form { width: min(360px, 90vw); display: grid; gap: var(--s4); }
+  .login img { width: 200px; margin: 0 auto var(--s2); }
+  .login h1 { margin: 0; text-align: center; font: 700 22px/1.2 var(--font-display); color: var(--text-strong); }
+  .login p { margin: 0; text-align: center; color: var(--text); }
+  .pin-field { font: 700 26px/1 var(--font-display); letter-spacing: 0.3em; text-align: center; }
+  .form-error { margin: 0; min-height: 1.45em; color: var(--danger); font-size: 14px; font-weight: 600; text-align: center; }
+  details summary { cursor: pointer; color: var(--text); font-weight: 600; min-height: var(--tap); display: flex; align-items: center; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-up" viewBox="0 0 24 24"><path class="i" d="M12 19V6M6.5 11.5 12 6l5.5 5.5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path class="i" d="M12 5v13M6.5 12.5 12 18l5.5-5.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path class="i" d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path class="i" d="M8 5.5v13l10.5-6.5z"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path class="i" d="M5 5.5v13l9-6.5zM18.5 5.5v13"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path class="i" d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-wheel" viewBox="0 0 24 24"><circle class="i" cx="12" cy="12" r="8.5"/><circle class="i" cx="12" cy="12" r="2.5"/><path class="i" d="M12 3.5v6M12 14.5v6M3.5 12h6M14.5 12h6"/></symbol>
+  <symbol id="i-tv" viewBox="0 0 24 24"><rect class="i" x="3" y="5" width="18" height="12" rx="2"/><path class="i" d="M8.5 20.5h7M12 17v3.5"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path class="i" d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4"/></symbol>
+</svg>
+
+<div id="login" class="login" hidden>
+  <form id="loginForm" novalidate>
+    <img src="/brand/CabinetNight-Clear.svg" alt="Cabinet Night">
+    <h1>Host console</h1>
+    <p>Enter the host PIN. It's in the cabinet's Cabinet Night plugin under Show Join Info.</p>
+    <input class="field pin-field" id="hostPin" inputmode="numeric" maxlength="12" autocomplete="one-time-code" aria-label="Host PIN" placeholder="••••••">
+    <p class="form-error" id="loginError" role="alert"></p>
+    <button class="btn btn-primary btn-block" id="loginBtn" type="submit">Open host console</button>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header class="topbar">
+    <img class="logo" src="/brand/CabinetNight-Horizontal-Clear.svg" alt="Cabinet Night" width="96" height="34">
+    <span class="role">Host</span>
+    <span class="spacer"></span>
+    <span class="guests" id="guests"></span>
+    <span class="conn" id="conn" role="status" aria-label="Live updates connected"></span>
+  </header>
+
+  <main class="page">
+    <div class="col">
+      <section class="deck" id="deck" aria-live="polite"></section>
+
+      <section class="card panel" aria-labelledby="qTitle">
+        <header>
+          <h2 class="section-title" id="qTitle">Queue</h2>
+          <button class="btn btn-quiet btn-sm" id="clearBtn" type="button">Clear queue</button>
+        </header>
+        <div class="segmented" id="modes" role="group" aria-label="Queue mode" style="margin-bottom: var(--s4)">
+          <button type="button" data-mode="democracy">Democracy</button>
+          <button type="button" data-mode="host_lock">Host lock</button>
+          <button type="button" data-mode="round_robin">Round robin</button>
+        </div>
+        <p class="muted" id="modeHelp" style="margin: -6px 0 var(--s4); font-size: 14px"></p>
+        <ol class="q-list" id="qList"></ol>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="card panel" aria-labelledby="roomTitle">
+        <header><h2 class="section-title" id="roomTitle">Room</h2></header>
+        <div class="qr-wrap">
+          <div class="qr" id="qrLan" aria-label="QR code to join on the Wi-Fi" role="img"></div>
+          <div>
+            <span class="muted" style="font-size:14px">Room PIN</span>
+            <div class="pin-big" id="pin">····</div>
+            <div class="url" id="lanUrl"></div>
+          </div>
+        </div>
+        <div class="row" style="margin-top: var(--s4)">
+          <button class="btn btn-primary" id="popupBtn" type="button"><svg><use href="#i-tv"/></svg>Show QR on cabinet</button>
+        </div>
+        <p class="muted" id="popupNote" style="font-size:13px; margin: var(--s2) 0 0"></p>
+
+        <div class="divider"></div>
+
+        <div>
+          <h3 style="margin:0; font-size:16px; color:var(--text-strong)">TV board</h3>
+          <p class="muted" style="font-size:14px; margin: var(--s1) 0 var(--s3)">Who's playing, who's up next, the queue and tonight's high scores, sized for a TV or a second screen. Scan this with the TV's browser or open it on a laptop plugged into the TV.</p>
+          <div class="qr-wrap">
+            <div class="qr" id="qrTv" role="img" aria-label="QR code for the TV board"></div>
+            <div><div class="url" id="tvUrl"></div></div>
+          </div>
+          <div class="row" style="margin-top: var(--s3)">
+            <a class="btn btn-quiet btn-sm" id="tvOpen" href="/tv" target="_blank" rel="noopener">Open TV board</a>
+            <button class="btn btn-quiet btn-sm" id="tvRotate" type="button">New TV link</button>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="toggle-row">
+          <div><h3>Online access</h3><p>A private link for friends who aren't on your Wi-Fi.</p></div>
+          <label class="switch"><input type="checkbox" id="remoteToggle" aria-label="Online access"><span></span></label>
+        </div>
+        <div id="remoteBody" class="stack" style="margin-top: var(--s4)" hidden>
+          <div class="qr-wrap">
+            <div class="qr" id="qrRemote" role="img" aria-label="QR code for the online link"></div>
+            <div>
+              <span class="muted" style="font-size:14px">Online code</span>
+              <div class="pin-big" id="remotePin" style="font-size:28px"></div>
+              <div class="url" id="remoteUrl"></div>
+            </div>
+          </div>
+          <div class="row">
+            <button class="btn btn-quiet btn-sm" id="copyRemote" type="button">Copy invite link</button>
+            <button class="btn btn-quiet btn-sm" id="rotateBtn" type="button">New code</button>
+          </div>
+          <div>
+            <span class="label">Online guests can</span>
+            <div class="segmented" id="perms" role="group" aria-label="Online guest permissions">
+              <button type="button" data-perms="queue_vote">Add + vote</button>
+              <button type="button" data-perms="vote">Vote</button>
+              <button type="button" data-perms="scores">Scores only</button>
+            </div>
+          </div>
+        </div>
+        <p class="err" id="remoteErr" hidden></p>
+      </section>
+
+      <section class="card panel" aria-labelledby="nightTitle">
+        <header><h2 class="section-title" id="nightTitle">Night</h2></header>
+        <dl class="kv" id="nightKv"></dl>
+        <div class="row" style="margin-top: var(--s4)">
+          <button class="btn btn-quiet btn-sm" id="reindexBtn" type="button"><svg><use href="#i-refresh"/></svg>Re-scan library</button>
+          <button class="btn btn-danger btn-sm" id="newNightBtn" type="button">Start a new night</button>
+        </div>
+        <details style="margin-top: var(--s4)">
+          <summary>Host PIN for other devices</summary>
+          <p class="muted" style="margin:0 0 var(--s2); font-size:14px">Open <span id="hostUrl"></span> on your phone and enter:</p>
+          <div class="pin-big" id="hostPinShow" style="font-size:28px"></div>
+        </details>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div class="toast-stack" id="toasts" aria-live="polite" style="bottom: calc(20px + env(safe-area-inset-bottom))"></div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (s, r = document) => r.querySelector(s);
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const fmt = (n) => Number(n).toLocaleString();
+  const S = { state: null, queue: null, info: null, infoKey: "", ws: null };
+
+  async function api(path, opts = {}) {
+    const res = await fetch(path, {
+      method: opts.method || "GET", credentials: "same-origin",
+      headers: (opts.method && opts.method !== "GET") ? { "Content-Type": "application/json", "X-CN": "1" } : {},
+      body: opts.body !== undefined ? JSON.stringify(opts.body) : (opts.method && opts.method !== "GET" ? "{}" : undefined),
+    });
+    let data = null; try { data = await res.json(); } catch {}
+    if (!res.ok) { const e = new Error((data && data.message) || "That didn't work. Try again."); e.status = res.status; throw e; }
+    return data;
+  }
+  function toast(msg, isError) {
+    const t = document.createElement("div"); t.className = "toast" + (isError ? " is-error" : ""); t.textContent = msg;
+    $("#toasts").append(t); setTimeout(() => t.remove(), isError ? 4500 : 2800);
+  }
+  async function act(btn, path, body, method) {
+    btn && (btn.classList.add("is-loading"), btn.disabled = true);
+    try { const r = await api(path, { method: method || "POST", body }); if (r && r.message) toast(r.message); return r; }
+    catch (e) { toast(e.message, true); }
+    finally { btn && (btn.classList.remove("is-loading"), btn.disabled = false); }
+  }
+  function hue(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; }
+  function poster(g) {
+    const st = `style="--h:${hue(g.system)}"`;
+    if (g.art) return `<div class="poster" ${st}><img class="art" src="${esc(g.art)}" alt="" onerror="this.remove()"></div>`;
+    if (g.wheel) return `<div class="poster" ${st}><img class="wheel" src="${esc(g.wheel)}" alt="" onerror="this.remove()"></div>`;
+    return `<div class="poster" ${st}><span class="ttl">${esc(g.title)}</span></div>`;
+  }
+
+  async function boot() {
+    try { await api("/api/host/login", { method: "POST", body: {} }); return start(); }
+    catch { $("#login").hidden = false; $("#hostPin").focus(); }
+  }
+  $("#loginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("#loginError").textContent = "";
+    try { await api("/api/host/login", { method: "POST", body: { hostPin: $("#hostPin").value.trim() } }); $("#login").hidden = true; start(); }
+    catch (err) { $("#loginError").textContent = err.message; }
+  });
+
+  function start() {
+    $("#app").hidden = false;
+    connect();
+  }
+
+  function connect() {
+    const ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
+    S.ws = ws;
+    ws.onopen = () => { $("#conn").dataset.state = "up"; };
+    ws.onmessage = (ev) => {
+      let m; try { m = JSON.parse(ev.data); } catch { return; }
+      if (m.type === "state") { S.state = m.data; render(); }
+      else if (m.type === "queue") { S.queue = m.data; render(); }
+      else if (m.type === "votes" && S.queue) {
+        for (const it of S.queue.upcoming) if (m.data.counts[it.id] !== undefined) it.votes = m.data.counts[it.id];
+        renderQueue();
+      }
+    };
+    ws.onclose = () => { $("#conn").dataset.state = "down"; setTimeout(connect, 2000); };
+  }
+
+  function render() {
+    if (!S.state || !S.state.host) return;
+    renderDeck(); renderQueue(); renderRoom(); renderNight();
+    const g = S.state.host.guests;
+    $("#guests").textContent = `${g.connected} online${g.connectedRemote ? ` · ${g.connectedRemote} remote` : ""}`;
+    for (const b of $("#modes").children) b.setAttribute("aria-pressed", String(b.dataset.mode === S.state.mode));
+    $("#modeHelp").textContent = {
+      democracy: "Most-voted picks play first. Ties go to whoever added first.",
+      host_lock: "You set the order with the arrows. Guests can still add and vote.",
+      round_robin: "Everyone gets a turn before anyone plays twice.",
+    }[S.state.mode] || "";
+  }
+
+  function players(it) {
+    return it.players.length > 1
+      ? it.players.map(p => "P" + p.slot + " " + esc(p.name)).join(", ")
+      : esc(it.addedBy) + "'s pick";
+  }
+
+  function renderDeck() {
+    const q = S.queue || S.state;
+    const np = q.nowPlaying, rd = q.ready, el = $("#deck");
+    const host = S.state.host;
+    const upcoming = S.queue ? S.queue.upcoming : [];
+    let html;
+    if (np) {
+      el.dataset.kind = "playing";
+      html = `<div class="deck-main"><div class="art">${poster(np.game)}</div><div><span class="status">Now playing</span><h1>${esc(np.game.title)}</h1><p>${esc(np.game.system)} · ${players(np)}</p></div></div>
+        <div class="deck-actions"><button class="btn btn-live" data-act="done"><svg><use href="#i-check"/></svg>Game's done</button><button class="btn btn-quiet" data-skip="${np.id}">Skip</button></div>`;
+    } else if (rd) {
+      el.dataset.kind = "ready";
+      html = `<div class="deck-main"><div class="art">${poster(rd.game)}</div><div><span class="status is-ready">Start this on the cabinet</span><h1>${esc(rd.game.title)}</h1><p>${esc(rd.game.system)} · ${players(rd)}</p></div></div>
+        <div class="deck-actions"><button class="btn btn-primary" data-act="playing"><svg><use href="#i-play"/></svg>It's playing</button>
+        ${S.state.adapter.canNavigate ? `<button class="btn btn-quiet" data-nav="${rd.id}"><svg><use href="#i-wheel"/></svg>Send to wheel</button>` : ""}
+        <button class="btn btn-quiet" data-skip="${rd.id}">Skip</button></div>
+        ${host.launchMessage ? `<div class="launch-msg">${esc(host.launchMessage)}</div>` : ""}`;
+    } else {
+      el.dataset.kind = "idle";
+      html = `<div class="deck-main no-art"><div><span class="status is-idle">Cabinet's free</span><h1>${upcoming.length ? "Next: " + esc(upcoming[0].game.title) : "Queue is empty"}</h1><p>${upcoming.length ? `${upcoming.length} in the queue` : "Guests add games from their phones."}</p></div></div>
+        <div class="deck-actions"><button class="btn btn-primary" data-act="next" ${upcoming.length ? "" : "disabled"}><svg><use href="#i-next"/></svg>Call next game</button></div>`;
+    }
+    for (const h of host.hints || []) {
+      const btn = h.kind === "launched" && rd ? `<button class="btn btn-primary btn-sm" data-act="playing" data-hint="${esc(h.id)}">Mark ${esc(rd.game.title)} playing</button>`
+        : h.kind === "closed" && np ? `<button class="btn btn-live btn-sm" data-act="done" data-hint="${esc(h.id)}">Mark done</button>` : "";
+      html += `<div class="hint"><p>${esc(h.message)}</p><div class="acts">${btn}<button class="icon-btn" data-dismiss="${esc(h.id)}" aria-label="Dismiss"><svg><use href="#i-x"/></svg></button></div></div>`;
+    }
+    el.innerHTML = html;
+  }
+
+  function renderQueue() {
+    const q = S.queue; if (!q) return;
+    const lock = S.state && S.state.mode === "host_lock";
+    const nav = S.state && S.state.adapter.canNavigate;
+    $("#qList").innerHTML = q.upcoming.length ? q.upcoming.map((it, i) => `
+      <li class="q-row">
+        <span class="pos">${it.position}</span>
+        <div class="thumb">${poster(it.game)}</div>
+        <div><div class="title">${esc(it.game.title)}</div><div class="meta">${esc(it.game.system)} · ${players(it)}${it.addedByRemote ? " (online)" : ""}</div></div>
+        <div class="acts">
+          <span class="votes" aria-label="${it.votes} votes"><svg><use href="#i-up"/></svg>${it.votes}</span>
+          ${lock ? `<button class="icon-btn" data-move="${it.id}" data-to="${i - 1}" ${i === 0 ? "disabled" : ""} aria-label="Move up"><svg><use href="#i-up"/></svg></button>
+                    <button class="icon-btn" data-move="${it.id}" data-to="${i + 1}" ${i === q.upcoming.length - 1 ? "disabled" : ""} aria-label="Move down"><svg><use href="#i-down"/></svg></button>` : ""}
+          ${nav ? `<button class="icon-btn" data-nav="${it.id}" aria-label="Send ${esc(it.game.title)} to the wheel"><svg><use href="#i-wheel"/></svg></button>` : ""}
+          <button class="icon-btn" data-skip="${it.id}" aria-label="Remove ${esc(it.game.title)}"><svg><use href="#i-x"/></svg></button>
+        </div>
+      </li>`).join("") : `<li class="empty">Nothing queued. Guests scan the room QR to add games.</li>`;
+  }
+
+  async function renderRoom() {
+    const j = S.state.host.join;
+    const key = [j.lanUrls[0], j.remoteJoinUrl, j.pin, j.remotePin].join("|");
+    if (key !== S.infoKey) {
+      S.infoKey = key;
+      try { S.info = await api("/api/host/info"); } catch { return; }
+      $("#qrLan").innerHTML = S.info.qr.lan;
+      $("#qrRemote").innerHTML = S.info.qr.remote || "";
+      $("#qrTv").innerHTML = S.info.qr.tv;
+      $("#tvUrl").textContent = S.info.tvUrl;
+      $("#tvOpen").href = S.info.tvUrl;
+    }
+    $("#pin").textContent = j.pin;
+    $("#lanUrl").textContent = j.lanUrls[0].split("#")[0];
+    $("#remoteToggle").checked = j.remoteEnabled;
+    $("#remoteBody").hidden = !j.remoteEnabled;
+    $("#remotePin").textContent = j.remoteUp ? j.remotePin : "";
+    $("#remoteUrl").textContent = j.remoteUp ? j.remoteUrl : (j.remoteEnabled ? "Starting the tunnel… this takes a few seconds." : "");
+    $("#qrRemote").hidden = !j.remoteUp;
+    $("#copyRemote").disabled = !j.remoteUp;
+    for (const b of $("#perms").children) b.setAttribute("aria-pressed", String(b.dataset.perms === j.remotePerms));
+    $("#remoteErr").hidden = !j.remoteError; $("#remoteErr").textContent = j.remoteError || "";
+    const pop = S.state.host.popup;
+    $("#popupBtn").disabled = pop && !pop.supported;
+    $("#popupNote").textContent = !pop ? "" : !pop.supported ? pop.reason : "Pops up in the corner of the cabinet screen for a few seconds. Hidden while a game is running.";
+  }
+
+  function renderNight() {
+    const h = S.state.host, ix = h.index, set = h.settings;
+    const rows = [
+      ["Library", ix.running ? `Scanning ${ix.systemsDone}/${ix.systemsTotal} systems…` : `${fmt(ix.games)} games`],
+      ["Previews", !ix.ffmpegFound ? "Images only (ffmpeg not found)" : ix.videosPending ? `${fmt(ix.videosPending)} clips to make` : "Ready"],
+      ["Guests", `${h.guests.total} joined${h.guests.remote ? `, ${h.guests.remote} online` : ""}`],
+      ["Limit", `${set.maxPerGuest} picks each · replay after ${set.requeueCooldownMin} min`],
+      ["After a game", set.autoAdvance ? "Next pick is called automatically" : "You call the next pick"],
+      ["Cabinet", S.state.adapter.name === "mock" ? "Mock cabinet (testing)" : S.state.adapter.name === "hyperhq-events" ? "Manual handoff + HyperHQ events" : "Manual handoff"],
+    ];
+    if (ix.error) rows.unshift(["Problem", ix.error]);
+    $("#nightKv").innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("");
+    $("#hostUrl").textContent = h.join.lanUrls[0].split("#")[0] + "host";
+    $("#hostPinShow").textContent = h.join.hostPin;
+  }
+
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("button"); if (!b || b.disabled) return;
+    if (b.dataset.act) {
+      if (b.dataset.hint) api(`/api/host/hints/${b.dataset.hint}/dismiss`, { method: "POST" }).catch(() => {});
+      return act(b, "/api/host/" + b.dataset.act, b.dataset.act === "playing" ? {} : undefined);
+    }
+    if (b.dataset.skip) return act(b, "/api/host/skip/" + b.dataset.skip);
+    if (b.dataset.nav) return act(b, "/api/host/navigate/" + b.dataset.nav);
+    if (b.dataset.move) return act(b, "/api/host/move", { queueId: Number(b.dataset.move), toIndex: Number(b.dataset.to) });
+    if (b.dataset.dismiss) return act(null, `/api/host/hints/${b.dataset.dismiss}/dismiss`);
+    if (b.dataset.mode) return act(null, "/api/session/mode", { mode: b.dataset.mode });
+    if (b.dataset.perms) return act(null, "/api/host/remote/perms", { perms: b.dataset.perms });
+  });
+
+  $("#clearBtn").addEventListener("click", (e) => { if (confirm("Clear every upcoming pick? Whatever's playing keeps playing.")) act(e.currentTarget, "/api/host/clear"); });
+  $("#newNightBtn").addEventListener("click", (e) => { if (confirm("Start a new night? The queue empties and tonight's scores move to all-time.")) act(e.currentTarget, "/api/host/new-session"); });
+  $("#reindexBtn").addEventListener("click", (e) => act(e.currentTarget, "/api/host/reindex"));
+  $("#popupBtn").addEventListener("click", (e) => act(e.currentTarget, "/api/host/popup", { force: false }));
+  $("#rotateBtn").addEventListener("click", (e) => { if (confirm("Issue a new online code? The old invite link stops working.")) act(e.currentTarget, "/api/host/remote/rotate"); });
+  $("#remoteToggle").addEventListener("change", async (e) => {
+    const on = e.target.checked;
+    $("#remoteBody").hidden = !on;
+    if (on) $("#remoteUrl").textContent = "Starting the tunnel… this takes a few seconds.";
+    const r = await act(null, "/api/host/remote", { enabled: on });
+    if (!r) e.target.checked = !on;
+  });
+  $("#tvRotate").addEventListener("click", async (e) => {
+    if (!confirm("Make a new TV link? Screens using the old link will need the new one.")) return;
+    const r = await act(e.currentTarget, "/api/host/tv/rotate");
+    if (r) { S.infoKey = null; renderRoom(); }
+  });
+  $("#copyRemote").addEventListener("click", async () => {
+    const url = S.state.host.join.remoteJoinUrl; if (!url) return;
+    try { await navigator.clipboard.writeText(url); toast("Invite link copied."); } catch { prompt("Copy this invite link:", url); }
+  });
+
+  boot();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,860 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0915">
+<meta name="color-scheme" content="dark">
+<title>Cabinet Night</title>
+<link rel="icon" href="/brand/CabinetNight-Icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
+<link rel="stylesheet" href="/theme.css">
+<style>
+  .join { min-height: 100dvh; display: grid; align-content: center; justify-items: center; padding: var(--s6) var(--s5) calc(var(--s6) + env(safe-area-inset-bottom)); }
+  .join-logo { width: min(260px, 70vw); aspect-ratio: 1; margin-bottom: var(--s3); }
+  .join form { width: min(380px, 100%); display: grid; gap: var(--s4); }
+  .join h1 { margin: 0 0 var(--s2); font: 700 24px/1.2 var(--font-display); color: var(--text-strong); text-align: center; }
+  .join .lead { margin: 0 0 var(--s3); text-align: center; color: var(--text); }
+  .pin-field { font: 700 28px/1 var(--font-display); letter-spacing: 0.3em; text-align: center; text-transform: uppercase; }
+  .form-error { margin: 0; min-height: 1.45em; color: var(--danger); font-size: 14px; font-weight: 600; text-align: center; }
+
+  .app { min-height: 100dvh; padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .topbar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: var(--s3); padding: calc(var(--s2) + env(safe-area-inset-top)) var(--s4) var(--s2); background: #0a0915f2; border-bottom: 1px solid var(--hairline); backdrop-filter: saturate(140%) blur(10px); }
+  .topbar .logo { height: 34px; width: auto; margin-left: -6px; }
+  .topbar .spacer { flex: 1; }
+  .conn { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); flex: none; }
+  .conn[data-state="down"] { background: var(--gold); animation: live-pulse 1.2s infinite; }
+  .you { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 var(--s3); border-radius: var(--radius-pill); border: 1px solid var(--hairline); background: var(--surface); color: var(--text-strong); font-size: 14px; font-weight: 600; cursor: pointer; max-width: 46vw; }
+  .you span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .you svg { width: 16px; height: 16px; flex: none; color: var(--accent); }
+
+  .wrap { width: min(720px, 100%); margin: 0 auto; padding: 0 var(--s4); }
+
+  .marquee { margin: var(--s4) 0 var(--s5); padding: var(--s3); display: grid; grid-template-columns: 68px 1fr auto; gap: var(--s3); align-items: center; border-radius: var(--radius-card); background: var(--card); border: 1px solid var(--card-border); }
+  .marquee[data-kind="playing"] { border-color: var(--live); background: linear-gradient(145deg, #0f2a35, #191725 70%); }
+  .marquee[data-kind="ready"] { border-color: var(--gold); }
+  .marquee[data-kind="idle"] { grid-template-columns: 1fr auto; }
+  .marquee .art { width: 68px; aspect-ratio: 3 / 4; border-radius: var(--radius); overflow: hidden; }
+  .marquee h2 { margin: 2px 0 2px; font: 700 19px/1.2 var(--font-display); color: var(--text-strong); overflow-wrap: anywhere; }
+  .marquee p { margin: 0; font-size: 14px; color: var(--text); }
+  .status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--live); }
+  .status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: live-pulse 1.6s infinite; }
+  .status.is-ready { color: var(--gold); }
+  .status.is-ready::before { animation: none; }
+  .status.is-idle { color: var(--text-muted); }
+  .status.is-idle::before { animation: none; }
+
+  .poster { position: relative; width: 100%; height: 100%; display: grid; place-items: center; overflow: hidden; background: linear-gradient(160deg, hsl(var(--h, 250) 45% 24%), #14121f 80%); }
+  .poster > img.art { width: 100%; height: 100%; object-fit: cover; }
+  .poster > img.wheel { width: 84%; max-height: 70%; object-fit: contain; filter: drop-shadow(0 4px 10px #0009); }
+  .poster > .ttl { padding: 10%; font: 700 clamp(13px, 4vw, 18px)/1.15 var(--font-display); color: var(--text-strong); text-align: center; text-transform: uppercase; letter-spacing: 0.04em; overflow-wrap: anywhere; }
+
+  .browse-bar { position: sticky; top: 51px; z-index: 20; margin: 0 calc(-1 * var(--s4)); padding: var(--s2) var(--s4) var(--s3); background: #0a0915f2; backdrop-filter: saturate(140%) blur(10px); }
+  .search { position: relative; }
+  .search svg { position: absolute; left: 14px; top: 50%; width: 20px; height: 20px; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
+  .search .field { padding-left: 44px; padding-right: 48px; border-radius: var(--radius-pill); }
+  .search .clear { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border: 0; background: transparent; color: var(--text-muted); display: grid; place-items: center; cursor: pointer; }
+  .chips { display: flex; gap: var(--s2); margin-top: var(--s3); overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chips .chip small { font-weight: 400; color: inherit; opacity: 0.7; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: var(--s4) var(--s3); margin-top: var(--s2); }
+  .tile { display: grid; gap: var(--s2); padding: 0; border: 0; background: none; text-align: left; color: inherit; cursor: pointer; }
+  .tile .frame { position: relative; aspect-ratio: 3 / 4; border-radius: var(--radius-card); overflow: hidden; border: 1px solid #ffffff1a; transition: transform 200ms var(--ease-out), border-color 200ms; }
+  .tile:active .frame { transform: scale(0.98); }
+  @media (hover: hover) { .tile:hover .frame { border-color: var(--card-border); } }
+  .tile .t { font-weight: 600; font-size: 15px; line-height: 1.25; color: var(--text-strong); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .tile .m { font-size: 13px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: -4px; }
+  .badge { position: absolute; left: 8px; top: 8px; z-index: 1; padding: 4px 9px; border-radius: var(--radius-pill); background: var(--text-strong); color: var(--bg); font-size: 12px; font-weight: 700; }
+  .badge.is-live { background: var(--live); }
+  .grid-skel { aspect-ratio: 3 / 4; border-radius: var(--radius-card); }
+  .more { display: flex; justify-content: center; margin: var(--s5) 0; }
+
+  .empty { margin: var(--s6) 0; padding: var(--s6) var(--s5); text-align: center; border: 1px dashed #ffffff26; border-radius: var(--radius-card); }
+  .empty h3 { margin: 0 0 var(--s2); font: 700 18px/1.3 var(--font-display); color: var(--text-strong); }
+  .empty p { margin: 0 auto var(--s4); max-width: 34ch; color: var(--text); }
+
+  .q-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin: var(--s2) 0 var(--s3); }
+  .mode-pill { font-size: 13px; color: var(--text); text-align: right; }
+  .mode-pill b { color: var(--text-strong); font-weight: 600; }
+  .q-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
+  .q-row { display: grid; grid-template-columns: 26px 46px 1fr auto; gap: var(--s3); align-items: center; padding: var(--s2) var(--s3) var(--s2) var(--s2); border-radius: var(--radius-card); background: var(--card); border: 1px solid #ffffff14; }
+  .q-row.is-mine { border-color: var(--card-border); }
+  .q-row .pos { font: 700 18px/1 var(--font-display); color: var(--text-muted); text-align: center; }
+  .q-row .thumb { width: 46px; aspect-ratio: 3 / 4; border-radius: 6px; overflow: hidden; }
+  .q-row .thumb .ttl { font-size: 8px; padding: 4px; }
+  .q-row .title { font-weight: 600; color: var(--text-strong); line-height: 1.25; overflow-wrap: anywhere; }
+  .q-row .meta { font-size: 13px; color: var(--text-muted); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+  .tag { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border-radius: var(--radius-pill); background: var(--surface-2); color: var(--text); font-size: 12px; font-weight: 600; }
+  .tag svg { width: 12px; height: 12px; }
+  .q-actions { display: flex; align-items: center; gap: 6px; }
+  .q-row.is-joined { border-color: #00f0ff66; }
+  .crew { grid-column: 3 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: -2px; }
+  .slot { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px 2px 3px; border-radius: var(--radius-pill); border: 1px solid var(--slot); font-size: 12px; font-weight: 600; color: var(--text-strong); max-width: 100%; }
+  .slot b { font: 700 10px/1 var(--font-display); background: var(--slot); color: var(--bg); padding: 3px 6px; border-radius: var(--radius-pill); }
+  .slot.open { border-style: dashed; color: var(--text-muted); }
+  .slot.open b { background: transparent; color: var(--text-muted); border: 1px dashed var(--text-muted); padding: 2px 5px; }
+  .slot.me { box-shadow: inset 0 0 0 1px var(--slot); }
+  .p1 { --slot: var(--live); } .p2 { --slot: var(--vote); } .p3 { --slot: var(--gold); } .p4 { --slot: var(--accent); }
+  .p5, .p6, .p7, .p8 { --slot: var(--text-muted); }
+  .join-btn { margin-left: auto; min-height: 36px; padding: 0 14px; border-radius: var(--radius-pill); border: 1px solid #00f0ff66; background: transparent; color: var(--live); font: 600 13px/1 var(--font-text); cursor: pointer; }
+  .join-btn[aria-pressed="true"] { background: var(--live-soft); color: var(--text-strong); border-color: var(--live); }
+  .join-btn:active { transform: scale(0.96); }
+  .you-up { color: var(--live); font-weight: 600; }
+  .vote { display: inline-flex; align-items: center; gap: 6px; min-width: 64px; min-height: var(--tap); padding: 0 var(--s3); justify-content: center; border-radius: var(--radius-pill); border: 1px solid #ff007f55; background: transparent; color: var(--text-strong); font-weight: 700; cursor: pointer; transition: background-color 160ms, transform 160ms var(--ease-out); }
+  .vote svg { width: 18px; height: 18px; color: var(--vote); }
+  .vote[aria-pressed="true"] { background: var(--vote); border-color: var(--vote); color: #fff; }
+  .vote[aria-pressed="true"] svg { color: #fff; }
+  .vote:active { transform: scale(0.94); }
+  .vote[disabled] { cursor: default; border-color: var(--hairline); opacity: 0.8; }
+  .vote[disabled] svg { color: var(--text-muted); }
+  .vote.bump { animation: bump 320ms var(--ease-out); }
+  @keyframes bump { 40% { transform: scale(1.12); } }
+  .q-foot { margin: var(--s4) 0; font-size: 14px; color: var(--text-muted); text-align: center; }
+
+  .score-game { display: grid; grid-template-columns: 52px 1fr auto; gap: var(--s3); align-items: center; padding: var(--s3); margin: var(--s2) 0 var(--s4); }
+  .score-game .thumb { width: 52px; aspect-ratio: 3 / 4; border-radius: 6px; overflow: hidden; }
+  .score-game h2 { margin: 0; font: 700 18px/1.2 var(--font-display); color: var(--text-strong); }
+  .picker { display: grid; gap: var(--s2); margin-bottom: var(--s4); }
+  .picker-results { list-style: none; margin: 0; padding: 0; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--hairline); overflow: hidden; }
+  .picker-results button { width: 100%; min-height: var(--tap); padding: var(--s2) var(--s4); border: 0; border-bottom: 1px solid var(--hairline); background: none; color: var(--text-strong); text-align: left; cursor: pointer; }
+  .picker-results li:last-child button { border-bottom: 0; }
+  .picker-results small { color: var(--text-muted); margin-left: 6px; }
+  .board { list-style: none; margin: 0 0 var(--s5); padding: 0; border-radius: var(--radius-card); overflow: hidden; border: 1px solid var(--card-border); background: var(--surface); }
+  .board li { display: grid; grid-template-columns: 34px 78px 1fr; gap: var(--s3); align-items: center; min-height: 52px; padding: 0 var(--s4); border-bottom: 1px solid var(--hairline); }
+  .board li:last-child { border-bottom: 0; }
+  .board .rank { font: 700 16px/1 var(--font-display); color: var(--text-muted); }
+  .board .ini { font: 700 22px/1 var(--font-display); letter-spacing: 0.16em; color: var(--text-strong); }
+  .board .pts { font: 600 18px/1 var(--font-display); text-align: right; color: var(--text-strong); font-variant-numeric: tabular-nums; }
+  .board li.first { background: var(--gold-soft); }
+  .board li.first .ini, .board li.first .rank, .board li.first .pts { color: var(--gold); }
+  .board li.mine .ini::after { content: "you"; margin-left: 8px; font: 600 11px/1 var(--font-text); letter-spacing: 0.04em; color: var(--text-muted); vertical-align: middle; }
+  .recent li { grid-template-columns: 78px 1fr auto; }
+  .recent .game { font-size: 14px; color: var(--text); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .row-between { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); margin: var(--s5) 0 var(--s3); }
+
+  .sheet-body { padding: var(--s4) var(--s5) calc(var(--s5) + env(safe-area-inset-bottom)); }
+  .g-hero { position: relative; display: grid; grid-template-columns: 120px 1fr; gap: var(--s4); align-items: end; }
+  .g-hero .frame { aspect-ratio: 3 / 4; border-radius: var(--radius-card); overflow: hidden; border: 1px solid #ffffff1a; }
+  .g-hero h2 { margin: 0 0 var(--s2); font: 700 24px/1.15 var(--font-display); color: var(--text-strong); overflow-wrap: anywhere; }
+  .g-hero .wheelimg { max-width: 100%; max-height: 64px; margin-bottom: var(--s2); }
+  .g-video { width: 100%; margin-top: var(--s4); border-radius: var(--radius-card); background: #000; aspect-ratio: 4 / 3; object-fit: cover; }
+  .facts { display: flex; flex-wrap: wrap; gap: var(--s2); margin: 0; padding: 0; list-style: none; }
+  .facts li { padding: 4px 10px; border-radius: var(--radius-pill); background: var(--surface-2); font-size: 13px; color: var(--text); }
+  .sheet-actions { display: grid; gap: var(--s2); margin-top: var(--s5); }
+  .sheet-note { margin: var(--s2) 0 0; font-size: 14px; color: var(--text-muted); text-align: center; }
+  .sheet-close { position: absolute; right: var(--s3); top: var(--s3); }
+
+  .initials { display: flex; justify-content: center; gap: var(--s3); margin: var(--s4) 0; }
+  .initials input { width: 64px; height: 80px; border-radius: var(--radius-card); border: 1px solid var(--card-border); background: var(--bg); color: var(--gold); text-align: center; font: 700 40px/1 var(--font-display); text-transform: uppercase; caret-color: var(--gold); }
+  .initials input:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-soft); }
+  .score-input { font: 700 28px/1 var(--font-display); text-align: center; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+
+  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: repeat(3, 1fr); padding: 6px var(--s2) calc(6px + env(safe-area-inset-bottom)); background: #12111ef7; border-top: 1px solid var(--hairline); backdrop-filter: saturate(140%) blur(12px); }
+  .tabbar button { position: relative; display: grid; justify-items: center; gap: 3px; min-height: 52px; padding: 6px 0 2px; border: 0; background: none; color: var(--text-muted); font-size: 12px; font-weight: 600; cursor: pointer; }
+  .tabbar svg { width: 24px; height: 24px; }
+  .tabbar button[aria-selected="true"] { color: var(--text-strong); }
+  .tabbar button[aria-selected="true"] svg { color: var(--live); }
+  .tabbar .count { position: absolute; top: 2px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--vote); color: #fff; font-size: 11px; line-height: 18px; font-weight: 700; }
+
+  .banner { margin: var(--s3) 0 0; padding: var(--s3) var(--s4); border-radius: var(--radius); background: var(--surface-2); border: 1px solid var(--hairline); font-size: 14px; color: var(--text); }
+  .banner b { color: var(--text-strong); }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle class="i" cx="11" cy="11" r="6.5"/><path class="i" d="m16 16 4.5 4.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path class="i" d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-browse" viewBox="0 0 24 24"><rect class="i" x="3.5" y="3.5" width="7" height="9" rx="1.5"/><rect class="i" x="13.5" y="3.5" width="7" height="9" rx="1.5"/><path class="i" d="M3.5 16.5h7M13.5 16.5h7M3.5 20.5h5M13.5 20.5h5"/></symbol>
+  <symbol id="i-queue" viewBox="0 0 24 24"><path class="i" d="M8 6h12M8 12h12M8 18h8"/><circle class="i" cx="4" cy="6" r="1"/><circle class="i" cx="4" cy="12" r="1"/><circle class="i" cx="4" cy="18" r="1"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><path class="i" d="M7.5 4.5h9v5a4.5 4.5 0 0 1-9 0z"/><path class="i" d="M7.5 6.5H4.5a3 3 0 0 0 3 4M16.5 6.5h3a3 3 0 0 1-3 4M12 14v3.5M8.5 20.5h7M9.5 17.5h5"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path class="i" d="M12 19V6M6.5 11.5 12 6l5.5 5.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path class="i" d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle class="i" cx="12" cy="8.5" r="3.5"/><path class="i" d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle class="i" cx="12" cy="12" r="8.5"/><path class="i" d="M3.5 12h17M12 3.5c2.4 2.4 3.5 5.2 3.5 8.5s-1.1 6.1-3.5 8.5c-2.4-2.4-3.5-5.2-3.5-8.5S9.6 5.9 12 3.5z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path class="i" d="M8 5.5v13l10.5-6.5z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path class="i" d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+</svg>
+
+<div id="join" class="join" hidden>
+  <img class="join-logo" src="/brand/CabinetNight-Clear.svg" alt="Cabinet Night, arcade party companion">
+  <form id="joinForm" novalidate>
+    <h1 id="joinTitle">You're at the cabinet</h1>
+    <p class="lead" id="joinLead">Pick a name so friends know whose game is next.</p>
+    <div>
+      <label class="label" for="joinName">Your name</label>
+      <input class="field" id="joinName" name="name" maxlength="16" autocomplete="nickname" autocapitalize="words" placeholder="e.g. Sam">
+    </div>
+    <div>
+      <label class="label" for="joinPin" id="joinPinLabel">Room PIN</label>
+      <input class="field pin-field" id="joinPin" name="pin" maxlength="8" autocomplete="one-time-code" inputmode="numeric" placeholder="••••">
+    </div>
+    <p class="form-error" id="joinError" role="alert"></p>
+    <button class="btn btn-primary btn-block" id="joinBtn" type="submit">Join the night</button>
+  </form>
+  <p class="site-note">Unofficial community plugin for HyperSpin. Not affiliated with HyperSpin.</p>
+</div>
+
+<div id="app" class="app" hidden>
+  <header class="topbar">
+    <img class="logo" src="/brand/CabinetNight-Horizontal-Clear.svg" alt="Cabinet Night" width="96" height="34">
+    <span class="spacer"></span>
+    <span class="conn" id="conn" role="status" aria-label="Live updates connected" title="Live updates"></span>
+    <button class="you" id="youBtn" type="button" aria-label="Change your name"><svg><use href="#i-user"/></svg><span id="youName">You</span></button>
+  </header>
+
+  <div class="wrap">
+    <section class="marquee" id="marquee" aria-live="polite"></section>
+
+    <section id="tab-browse" role="tabpanel" aria-labelledby="t-browse">
+      <div class="browse-bar">
+        <div class="search">
+          <svg aria-hidden="true"><use href="#i-search"/></svg>
+          <input class="field" id="q" type="search" placeholder="Search games, years, makers" autocomplete="off" enterkeyhint="search" aria-label="Search games">
+          <button class="clear" id="qClear" type="button" aria-label="Clear search" hidden><svg width="18" height="18"><use href="#i-x"/></svg></button>
+        </div>
+        <div class="chips" id="systems" role="group" aria-label="Filter by system"></div>
+      </div>
+      <div id="libraryNote"></div>
+      <div class="grid" id="grid" aria-live="polite"></div>
+      <div class="more" id="moreWrap" hidden><button class="btn btn-quiet" id="moreBtn" type="button">Show more games</button></div>
+      <p class="site-note">Unofficial community plugin for HyperSpin. Not affiliated with HyperSpin.</p>
+    </section>
+
+    <section id="tab-queue" role="tabpanel" aria-labelledby="t-queue" hidden>
+      <div class="q-head">
+        <h2 class="section-title">Up next</h2>
+        <span class="mode-pill" id="modePill"></span>
+      </div>
+      <ol class="q-list" id="qList"></ol>
+      <div id="qEmpty" hidden></div>
+      <p class="q-foot" id="qFoot"></p>
+    </section>
+
+    <section id="tab-scores" role="tabpanel" aria-labelledby="t-scores" hidden>
+      <div class="row-between" style="margin-top: var(--s2)">
+        <h2 class="section-title">High scores</h2>
+        <button class="btn btn-quiet btn-sm" id="pickGameBtn" type="button">Other game</button>
+      </div>
+      <div class="picker" id="picker" hidden>
+        <input class="field" id="pickerQ" type="search" placeholder="Find a game for the leaderboard" autocomplete="off" aria-label="Find a game">
+        <ul class="picker-results" id="pickerResults"></ul>
+      </div>
+      <div id="scoreGame"></div>
+      <ol class="board" id="board"></ol>
+      <button class="btn btn-primary btn-block" id="postScoreBtn" type="button"><svg><use href="#i-trophy"/></svg>Post a score</button>
+      <div class="row-between"><h2 class="section-title">Tonight</h2></div>
+      <ol class="board recent" id="recent"></ol>
+    </section>
+  </div>
+
+  <nav class="tabbar" role="tablist" aria-label="Sections">
+    <button role="tab" id="t-browse" aria-controls="tab-browse" aria-selected="true" data-tab="browse"><svg><use href="#i-browse"/></svg>Browse</button>
+    <button role="tab" id="t-queue" aria-controls="tab-queue" aria-selected="false" data-tab="queue"><svg><use href="#i-queue"/></svg>Queue<span class="count" id="qCount" hidden></span></button>
+    <button role="tab" id="t-scores" aria-controls="tab-scores" aria-selected="false" data-tab="scores"><svg><use href="#i-trophy"/></svg>Scores</button>
+  </nav>
+</div>
+
+<dialog class="sheet" id="gameSheet" aria-labelledby="gTitle">
+  <div class="sheet-grip"></div>
+  <button class="icon-btn sheet-close" type="button" data-close aria-label="Close"><svg><use href="#i-x"/></svg></button>
+  <div class="sheet-body" id="gameBody"></div>
+</dialog>
+
+<dialog class="sheet" id="scoreSheet" aria-labelledby="sTitle">
+  <div class="sheet-grip"></div>
+  <button class="icon-btn sheet-close" type="button" data-close aria-label="Close"><svg><use href="#i-x"/></svg></button>
+  <form class="sheet-body" id="scoreForm" novalidate>
+    <h2 class="section-title" id="sTitle">Enter your initials</h2>
+    <p class="muted" id="sGame" style="margin: 6px 0 0"></p>
+    <div class="initials" role="group" aria-label="Three initials">
+      <input id="ini0" maxlength="1" autocomplete="off" autocapitalize="characters" aria-label="First initial" inputmode="text">
+      <input id="ini1" maxlength="1" autocomplete="off" autocapitalize="characters" aria-label="Second initial" inputmode="text">
+      <input id="ini2" maxlength="1" autocomplete="off" autocapitalize="characters" aria-label="Third initial" inputmode="text">
+    </div>
+    <label class="label" for="scoreVal">Score</label>
+    <input class="field score-input" id="scoreVal" inputmode="numeric" autocomplete="off" placeholder="0">
+    <p class="form-error" id="scoreError" role="alert"></p>
+    <button class="btn btn-primary btn-block" id="scoreSubmit" type="submit">Post score</button>
+  </form>
+</dialog>
+
+<dialog class="sheet" id="nameSheet" aria-labelledby="nTitle">
+  <div class="sheet-grip"></div>
+  <button class="icon-btn sheet-close" type="button" data-close aria-label="Close"><svg><use href="#i-x"/></svg></button>
+  <form class="sheet-body" id="nameForm" novalidate>
+    <h2 class="section-title" id="nTitle">Your name</h2>
+    <p class="muted" style="margin: 6px 0 var(--s4)">Shown next to your picks in the queue.</p>
+    <input class="field" id="nameVal" maxlength="16" autocomplete="nickname">
+    <p class="form-error" id="nameError" role="alert"></p>
+    <button class="btn btn-primary btn-block" type="submit">Save</button>
+  </form>
+</dialog>
+
+<div class="toast-stack" id="toasts" aria-live="polite"></div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (s, r = document) => r.querySelector(s);
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const fmt = (n) => Number(n).toLocaleString();
+
+  const S = {
+    me: null, remote: false, state: null, queue: null, scores: null,
+    systems: [], system: "", q: "", offset: 0, total: 0, items: [],
+    tab: "browse", scoreGameId: null, ws: null, wsOk: false, pollTimer: null,
+  };
+
+  async function api(path, opts = {}) {
+    const res = await fetch(path, {
+      method: opts.method || "GET",
+      credentials: "same-origin",
+      headers: opts.body !== undefined || (opts.method && opts.method !== "GET")
+        ? { "Content-Type": "application/json", "X-CN": "1" } : {},
+      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+    });
+    let data = null;
+    try { data = await res.json(); } catch {}
+    if (res.status === 401 && !path.startsWith("/api/join")) { showJoin(); }
+    if (!res.ok) {
+      const err = new Error((data && data.message) || "Something went wrong. Try again.");
+      err.status = res.status; err.code = data && data.error;
+      throw err;
+    }
+    return data;
+  }
+
+  function toast(msg, isError) {
+    const t = document.createElement("div");
+    t.className = "toast" + (isError ? " is-error" : "");
+    t.textContent = msg;
+    $("#toasts").append(t);
+    setTimeout(() => t.remove(), isError ? 4200 : 2800);
+  }
+
+  async function withBusy(btn, fn) {
+    btn.classList.add("is-loading"); btn.disabled = true;
+    try { return await fn(); }
+    finally { btn.classList.remove("is-loading"); btn.disabled = false; }
+  }
+
+  function hue(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; }
+  function poster(g, preferWheel) {
+    const style = `style="--h:${hue(g.system)}"`;
+    if (g.art && !preferWheel) return `<div class="poster" ${style}><img class="art" src="${esc(g.art)}" alt="" loading="lazy" decoding="async" onerror="this.remove()"></div>`;
+    if (g.wheel) return `<div class="poster" ${style}><img class="wheel" src="${esc(g.wheel)}" alt="" loading="lazy" decoding="async" onerror="this.remove()"></div>`;
+    return `<div class="poster" ${style}><span class="ttl">${esc(g.title)}</span></div>`;
+  }
+
+  function showJoin(message) {
+    if (S.ws) { try { S.ws.close(); } catch {} S.ws = null; }
+    $("#app").hidden = true;
+    $("#join").hidden = false;
+    if (message) $("#joinError").textContent = message;
+    const remembered = localStorage.getItem("cn_name");
+    if (remembered && !$("#joinName").value) $("#joinName").value = remembered;
+  }
+
+  function readHashSecret() {
+    const h = new URLSearchParams(location.hash.slice(1));
+    const v = h.get("pin") || h.get("code");
+    if (v) history.replaceState(null, "", location.pathname + location.search);
+    return v;
+  }
+
+  $("#joinForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const name = $("#joinName").value.trim();
+    const pin = $("#joinPin").value.trim();
+    $("#joinError").textContent = "";
+    if (!pin) { $("#joinPin").setAttribute("aria-invalid", "true"); $("#joinError").textContent = S.remote ? "Enter the online code from your invite link." : "Enter the room PIN shown on the cabinet."; $("#joinPin").focus(); return; }
+    $("#joinPin").removeAttribute("aria-invalid");
+    await withBusy($("#joinBtn"), async () => {
+      try {
+        const r = await api("/api/join", { method: "POST", body: { pin, name } });
+        if (name) localStorage.setItem("cn_name", name);
+        S.me = r.guest;
+        startApp();
+      } catch (err) {
+        $("#joinPin").setAttribute("aria-invalid", "true");
+        $("#joinError").textContent = err.message;
+      }
+    });
+  });
+
+  async function boot() {
+    const secret = readHashSecret();
+    let me;
+    try { me = await api("/api/me"); } catch { me = { joined: false }; }
+    S.remote = !!me.remote;
+    if (S.remote) {
+      $("#joinPinLabel").textContent = "Online code";
+      $("#joinPin").setAttribute("inputmode", "text");
+      $("#joinPin").setAttribute("placeholder", "ABCD2345");
+      $("#joinTitle").textContent = "You're invited to Cabinet Night";
+      $("#joinLead").textContent = "Follow along from anywhere: see what's playing, vote, and post scores.";
+      if (me.remoteUp === false) $("#joinError").textContent = "The host has turned online access off.";
+    }
+    if (secret) $("#joinPin").value = secret;
+    if (me.joined) { S.me = me.guest; startApp(); }
+    else {
+      showJoin();
+      (secret ? $("#joinName") : ($("#joinName").value ? $("#joinPin") : $("#joinName"))).focus();
+    }
+  }
+
+  function startApp() {
+    $("#join").hidden = true;
+    $("#app").hidden = false;
+    $("#youName").textContent = S.me ? S.me.name : "You";
+    connect();
+    loadSystems();
+    search(true);
+  }
+
+  function connect() {
+    if (S.ws) return;
+    const ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
+    S.ws = ws;
+    let pingT;
+    ws.onopen = () => {
+      S.wsOk = true; setConn(true); stopPolling(); S.retry = 0;
+      pingT = setInterval(() => ws.readyState === 1 && ws.send('{"type":"ping"}'), 25000);
+    };
+    ws.onmessage = (ev) => {
+      let m; try { m = JSON.parse(ev.data); } catch { return; }
+      if (m.type === "state") { S.state = m.data; renderState(); }
+      else if (m.type === "queue") { S.queue = m.data; renderQueue(); renderMarquee(); markGrid(); }
+      else if (m.type === "votes") { applyVotes(m.data); }
+      else if (m.type === "scores") { if (!S.scoreGameId || S.scoreGameId === m.data.gameId) { S.scores = m.data; renderScores(); } else refreshScores(); }
+      else if (m.type === "closed") { S.closedReason = m.data && m.data.reason; }
+    };
+    ws.onclose = () => {
+      clearInterval(pingT);
+      S.ws = null; S.wsOk = false; setConn(false);
+      if (S.closedReason && S.remote) { showJoin(S.closedReason); S.closedReason = null; return; }
+      if ($("#app").hidden) return;
+      startPolling();
+      const delay = Math.min(10000, 1000 * Math.pow(1.6, S.retry = (S.retry || 0) + 1));
+      setTimeout(connect, delay);
+    };
+  }
+  function setConn(ok) {
+    const c = $("#conn");
+    c.dataset.state = ok ? "up" : "down";
+    c.setAttribute("aria-label", ok ? "Live updates connected" : "Reconnecting");
+  }
+  function startPolling() {
+    if (S.pollTimer) return;
+    const poll = async () => {
+      try {
+        const [st, q] = await Promise.all([api("/api/session"), api("/api/queue")]);
+        S.state = st; S.queue = q; renderState(); renderQueue(); renderMarquee(); markGrid();
+      } catch {}
+    };
+    poll();
+    S.pollTimer = setInterval(poll, 6000);
+  }
+  function stopPolling() { clearInterval(S.pollTimer); S.pollTimer = null; }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && !S.ws && !$("#app").hidden) connect(); });
+
+  function renderState() {
+    const st = S.state; if (!st) return;
+    if (st.you) { S.me = { ...S.me, ...st.you }; $("#youName").textContent = st.you.name; }
+    renderMarquee();
+    renderLibraryNote();
+    renderModePill();
+    $("#postScoreBtn").hidden = st.you && !st.you.canScore;
+  }
+
+  function renderMarquee() {
+    const el = $("#marquee");
+    const np = S.queue ? S.queue.nowPlaying : S.state && S.state.nowPlaying;
+    const rd = S.queue ? S.queue.ready : S.state && S.state.ready;
+    if (np) {
+      el.dataset.kind = "playing";
+      el.innerHTML = `<div class="art">${poster(np.game)}</div>
+        <div><span class="status">Now playing</span><h2>${esc(np.game.title)}</h2><p>${esc(np.game.system)} · picked by ${esc(np.mine ? "you" : np.addedBy)}</p></div>
+        <button class="icon-btn" type="button" data-scores="${esc(np.game.id)}" aria-label="High scores for ${esc(np.game.title)}"><svg><use href="#i-trophy"/></svg></button>`;
+    } else if (rd) {
+      el.dataset.kind = "ready";
+      const playing = rd.players.some(p => p.mine);
+      const who = rd.players.map(p => "P" + p.slot + " " + p.name).join(" · ");
+      el.innerHTML = `<div class="art">${poster(rd.game)}</div>
+        <div><span class="status is-ready">Starting next</span><h2>${esc(rd.game.title)}</h2><p>${playing ? `<span class="you-up">You're up. Head to the cabinet.</span>` : esc(who)}</p></div>
+        <span></span>`;
+      if (playing && S.buzzedFor !== rd.id) {
+        S.buzzedFor = rd.id;
+        if (navigator.vibrate) navigator.vibrate([180, 90, 180]);
+        toast(`You're up: ${rd.game.title}. Head to the cabinet.`);
+      }
+    } else {
+      el.dataset.kind = "idle";
+      const n = S.queue ? S.queue.upcoming.length : 0;
+      el.innerHTML = `<div><span class="status is-idle">Cabinet's free</span><h2>${n ? "Next up: " + esc(S.queue.upcoming[0].game.title) : "What are we playing?"}</h2><p>${n ? `${n} game${n === 1 ? "" : "s"} in the queue` : "Pick a game and you're first in line."}</p></div>
+        <button class="btn btn-quiet btn-sm" type="button" data-goto="${n ? "queue" : "browse"}">${n ? "See queue" : "Browse"}</button>`;
+    }
+  }
+
+  function renderLibraryNote() {
+    const lib = S.state && S.state.library;
+    const el = $("#libraryNote");
+    if (lib && lib.indexing && !lib.ready) el.innerHTML = `<p class="banner"><b>Loading the game library…</b> Games appear here as the cabinet finishes scanning.</p>`;
+    else if (S.remote && S.state && !S.state.you.canAdd) el.innerHTML = `<p class="banner">You're joining online: ${S.state.you.canVote ? "vote on the queue and post scores" : "follow along and post scores"}. Guests at the cabinet add the games.</p>`;
+    else el.innerHTML = "";
+  }
+
+  function renderModePill() {
+    const m = S.state && S.state.mode;
+    const label = { democracy: ["Democracy", "most votes first"], host_lock: ["Host lock", "host sets the order"], round_robin: ["Round robin", "everyone takes turns"] }[m] || ["", ""];
+    $("#modePill").innerHTML = `<b>${label[0]}</b> · ${label[1]}`;
+  }
+
+  async function loadSystems() {
+    try { S.systems = await api("/api/systems"); } catch { S.systems = []; }
+    const el = $("#systems");
+    const total = S.systems.reduce((a, s) => a + s.games, 0);
+    el.innerHTML = `<button class="chip" type="button" data-sys="" aria-pressed="${S.system === ""}">All <small>${fmt(total)}</small></button>` +
+      S.systems.map(s => `<button class="chip" type="button" data-sys="${esc(s.name)}" aria-pressed="${S.system === s.name}">${esc(s.name)} <small>${fmt(s.games)}</small></button>`).join("");
+    el.hidden = S.systems.length < 2;
+  }
+  $("#systems").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-sys]"); if (!b) return;
+    S.system = b.dataset.sys;
+    for (const c of $("#systems").children) c.setAttribute("aria-pressed", String(c.dataset.sys === S.system));
+    search(true);
+  });
+
+  let qTimer;
+  $("#q").addEventListener("input", () => {
+    $("#qClear").hidden = !$("#q").value;
+    clearTimeout(qTimer);
+    qTimer = setTimeout(() => { S.q = $("#q").value.trim(); search(true); }, 250);
+  });
+  $("#qClear").addEventListener("click", () => { $("#q").value = ""; $("#qClear").hidden = true; S.q = ""; search(true); $("#q").focus(); });
+
+  let searchSeq = 0;
+  async function search(reset) {
+    const seq = ++searchSeq;
+    if (reset) {
+      S.offset = 0; S.items = [];
+      $("#grid").innerHTML = Array.from({ length: 6 }, () => `<div class="grid-skel skeleton"></div>`).join("");
+    }
+    const p = new URLSearchParams({ q: S.q, system: S.system, limit: "40", offset: String(S.offset) });
+    try {
+      const r = await api("/api/games?" + p);
+      if (seq !== searchSeq) return;
+      S.items = reset ? r.items : S.items.concat(r.items);
+      S.total = r.total;
+      S.offset = S.items.length;
+      renderGrid();
+    } catch (err) {
+      if (seq !== searchSeq) return;
+      $("#grid").innerHTML = "";
+      toast(err.message, true);
+    }
+  }
+  $("#moreBtn").addEventListener("click", (e) => withBusy(e.currentTarget, () => search(false)));
+
+  function queuedPositions() {
+    const map = new Map();
+    if (!S.queue) return map;
+    if (S.queue.nowPlaying) map.set(S.queue.nowPlaying.game.id, "Playing");
+    if (S.queue.ready) map.set(S.queue.ready.game.id, "Next");
+    for (const it of S.queue.upcoming) map.set(it.game.id, "#" + it.position);
+    return map;
+  }
+
+  function renderGrid() {
+    const grid = $("#grid");
+    if (!S.items.length) {
+      const lib = S.state && S.state.library;
+      grid.innerHTML = "";
+      grid.insertAdjacentHTML("afterend", "");
+      $("#moreWrap").hidden = true;
+      grid.innerHTML = S.q || S.system
+        ? `<div class="empty" style="grid-column: 1 / -1"><h3>No games match "${esc(S.q || S.system)}"</h3><p>Try fewer letters, or search by year or maker.</p><button class="btn btn-quiet" type="button" data-reset>Show all games</button></div>`
+        : `<div class="empty" style="grid-column: 1 / -1"><h3>${lib && lib.indexing ? "Scanning the library…" : "The library is empty"}</h3><p>${lib && lib.indexing ? "Games will show up in a moment." : "The host needs to point Cabinet Night at the HyperSpin Databases folder."}</p></div>`;
+      return;
+    }
+    const pos = queuedPositions();
+    grid.innerHTML = S.items.map(g => {
+      const p = pos.get(g.id);
+      return `<button class="tile" type="button" data-game="${esc(g.id)}">
+        <div class="frame">${p ? `<span class="badge${p === "Playing" ? " is-live" : ""}">${esc(p === "Playing" ? "Playing" : p === "Next" ? "Up next" : "In queue " + p)}</span>` : ""}${poster(g)}</div>
+        <span class="t">${esc(g.title)}</span>
+        <span class="m">${esc([g.system, g.year].filter(Boolean).join(" · "))}</span>
+      </button>`;
+    }).join("");
+    $("#moreWrap").hidden = S.items.length >= S.total;
+  }
+  function markGrid() { if (S.items.length) renderGrid(); }
+
+  $("#grid").addEventListener("click", (e) => {
+    if (e.target.closest("[data-reset]")) { $("#q").value = ""; S.q = ""; S.system = ""; loadSystems(); search(true); return; }
+    const t = e.target.closest("[data-game]"); if (!t) return;
+    const g = S.items.find(x => x.id === t.dataset.game);
+    if (g) openGame(g);
+  });
+
+  function openGame(g) {
+    const pos = queuedPositions().get(g.id);
+    const st = S.state || {};
+    const canAdd = !st.you || st.you.canAdd;
+    const facts = [g.system, g.year, g.manufacturer, g.genre, g.players && (g.players + " players")].filter(Boolean);
+    let action;
+    if (pos) action = `<button class="btn btn-quiet btn-block" type="button" disabled><svg><use href="#i-check"/></svg>${pos === "Playing" ? "Playing now" : pos === "Next" ? "Up next" : "In the queue at " + esc(pos)}</button>`;
+    else if (!canAdd) action = `<button class="btn btn-quiet btn-block" type="button" disabled>Guests at the cabinet add games</button>`;
+    else action = `<button class="btn btn-primary btn-block" type="button" data-add="${esc(g.id)}"><svg><use href="#i-plus"/></svg>Add to queue</button>`;
+
+    $("#gameBody").innerHTML = `
+      <div class="g-hero">
+        <div class="frame">${poster(g)}</div>
+        <div>${g.wheel && g.art ? `<img class="wheelimg" src="${esc(g.wheel)}" alt="">` : ""}<h2 id="gTitle">${esc(g.title)}</h2>
+          <ul class="facts">${facts.map(f => `<li>${esc(f)}</li>`).join("")}</ul></div>
+      </div>
+      ${g.video ? `<video class="g-video" src="${esc(g.video)}" ${g.art ? `poster="${esc(g.art)}"` : ""} autoplay muted loop playsinline preload="metadata" aria-label="Gameplay preview"></video>` : ""}
+      <div class="sheet-actions">
+        ${action}
+        <button class="btn btn-quiet btn-block" type="button" data-scores="${esc(g.id)}"><svg><use href="#i-trophy"/></svg>High scores</button>
+      </div>
+      <p class="sheet-note" id="gNote">${limitNote()}</p>`;
+    $("#gameSheet").showModal();
+  }
+
+  function limitNote() {
+    if (!S.queue || !S.state || !S.state.you.canAdd || S.state.you.isHost) return "";
+    const mine = S.queue.upcoming.filter(i => i.mine).length + (S.queue.ready && S.queue.ready.mine ? 1 : 0);
+    const max = S.state.limits.maxPerGuest;
+    return mine >= max ? `You have ${mine} of ${max} picks queued. One has to play before you add another.` : `You can queue ${max - mine} more pick${max - mine === 1 ? "" : "s"}.`;
+  }
+
+  $("#gameBody").addEventListener("click", async (e) => {
+    const add = e.target.closest("[data-add]");
+    if (add) {
+      await withBusy(add, async () => {
+        try {
+          const r = await api("/api/queue", { method: "POST", body: { gameId: add.dataset.add } });
+          toast(r.message || "Added to the queue.");
+          $("#gameSheet").close();
+        } catch (err) { $("#gNote").textContent = err.message; $("#gNote").style.color = "var(--danger)"; }
+      });
+    }
+  });
+
+  function renderQueue() {
+    const q = S.queue; if (!q) return;
+    const items = q.upcoming;
+    const n = items.length + (q.ready ? 1 : 0);
+    $("#qCount").hidden = n === 0; $("#qCount").textContent = n;
+    const list = $("#qList");
+    const canVote = !S.state || S.state.you.canVote;
+    const rows = [];
+    if (q.ready) rows.push(row(q.ready, "Next", false));
+    for (const it of items) rows.push(row(it, it.position, canVote));
+    list.innerHTML = rows.join("");
+    $("#qEmpty").hidden = n > 0;
+    $("#qEmpty").innerHTML = n ? "" : `<div class="empty"><h3>The queue is empty</h3><p>Add a game now and it's the next thing on the cabinet.</p><button class="btn btn-primary" type="button" data-goto="browse">Browse games</button></div>`;
+    const mine = items.filter(i => i.mine).length + (q.ready && q.ready.mine ? 1 : 0);
+    $("#qFoot").textContent = S.state && S.state.you.canAdd && !S.state.you.isHost && n ? `Your picks: ${mine} of ${S.state.limits.maxPerGuest}` : "";
+  }
+
+  function row(it, pos, canVote) {
+    const ready = it.status === "ready";
+    const voteBtn = ready ? "" : `<button class="vote" type="button" data-vote="${it.id}" aria-pressed="${it.myVote}" ${it.mine || !canVote ? "disabled" : ""}
+        aria-label="${it.mine ? "Votes on your pick" : it.myVote ? "Remove your vote" : "Vote this up"}: ${it.votes}"><svg><use href="#i-up"/></svg><span class="num">${it.votes}</span></button>`;
+    const crew = crewLine(it);
+    const del = it.mine && !ready ? `<button class="icon-btn" type="button" data-remove="${it.id}" aria-label="Remove ${esc(it.game.title)} from the queue"><svg><use href="#i-x"/></svg></button>` : "";
+    return `<li class="q-row${it.mine ? " is-mine" : ""}${it.joined ? " is-joined" : ""}" data-id="${it.id}">
+      <span class="pos">${ready ? `<svg width="18" height="18" style="color:var(--gold)" aria-label="Starting next"><use href="#i-play"/></svg>` : esc(pos)}</span>
+      <div class="thumb">${poster(it.game)}</div>
+      <div><div class="title">${esc(it.game.title)}</div>
+        <div class="meta">${ready ? `<span class="tag" style="color:var(--gold)">Starting next</span>` : ""}<span>${esc(it.game.system)}</span><span>${it.mine ? `<span class="tag">Your pick</span>` : "by " + esc(it.addedBy)}</span>${it.addedByRemote ? `<span class="tag"><svg><use href="#i-globe"/></svg>online</span>` : ""}</div></div>
+      <div class="q-actions">${del}${voteBtn}</div>
+      ${crew}
+    </li>`;
+  }
+
+  function crewLine(it) {
+    if (it.maxPlayers < 2 && it.players.length < 2) return "";
+    const slots = it.players.map(p => `<span class="slot p${p.slot}${p.mine ? " me" : ""}"><b>P${p.slot}</b>${esc(p.mine ? "You" : p.name)}</span>`);
+    const shownMax = Math.min(it.maxPlayers, 4);
+    for (let n = it.players.length + 1; n <= shownMax; n++) slots.push(`<span class="slot open p${n}"><b>P${n}</b>Open</span>`);
+    const full = it.players.length >= it.maxPlayers;
+    const canJoin = !it.mine && !S.remote && (it.joined || !full);
+    const btn = canJoin
+      ? `<button class="join-btn" type="button" data-join="${it.id}" aria-pressed="${it.joined}">${it.joined ? "Leave" : "Join as P" + (it.players.length + 1)}</button>`
+      : "";
+    return `<div class="crew">${slots.join("")}${btn}</div>`;
+  }
+
+  function applyVotes(v) {
+    if (!S.queue) return;
+    const mine = new Set((v.mine || []).map(String));
+    for (const it of S.queue.upcoming) {
+      if (v.counts[it.id] !== undefined) it.votes = v.counts[it.id];
+      it.myVote = mine.has(String(it.id));
+    }
+    renderQueue();
+  }
+
+  $("#qList").addEventListener("click", async (e) => {
+    const vb = e.target.closest("[data-vote]");
+    if (vb && !vb.disabled) {
+      const id = vb.dataset.vote;
+      const pressed = vb.getAttribute("aria-pressed") === "true";
+      vb.setAttribute("aria-pressed", String(!pressed));
+      const num = vb.querySelector(".num"); num.textContent = Number(num.textContent) + (pressed ? -1 : 1);
+      vb.classList.remove("bump"); void vb.offsetWidth; vb.classList.add("bump");
+      try { await api(`/api/queue/${id}/vote`, { method: "POST" }); }
+      catch (err) { toast(err.message, true); vb.setAttribute("aria-pressed", String(pressed)); num.textContent = Number(num.textContent) + (pressed ? 1 : -1); }
+      return;
+    }
+    const jb = e.target.closest("[data-join]");
+    if (jb) {
+      jb.disabled = true;
+      try { const r = await api(`/api/queue/${jb.dataset.join}/join`, { method: "POST" }); toast(r.message || "Done."); }
+      catch (err) { toast(err.message, true); jb.disabled = false; }
+      return;
+    }
+    const rb = e.target.closest("[data-remove]");
+    if (rb) {
+      const row = rb.closest(".q-row");
+      const title = row.querySelector(".title").textContent;
+      try { await api(`/api/queue/${rb.dataset.remove}`, { method: "DELETE" }); toast(`Removed ${title}.`); }
+      catch (err) { toast(err.message, true); }
+    }
+  });
+
+  async function refreshScores() {
+    try { S.scores = await api("/api/scores" + (S.scoreGameId ? "?gameId=" + encodeURIComponent(S.scoreGameId) : "")); renderScores(); } catch {}
+  }
+
+  function renderScores() {
+    const sc = S.scores; if (!sc) return;
+    const g = sc.game;
+    $("#scoreGame").innerHTML = g
+      ? `<div class="card score-game"><div class="thumb">${poster(g)}</div><div><h2>${esc(g.title)}</h2><span class="muted" style="font-size:14px">${esc(g.system)}</span></div><span></span></div>`
+      : `<div class="empty" style="margin-top:0"><h3>Pick a game</h3><p>When a game is playing its leaderboard shows here. Or choose any game.</p></div>`;
+    $("#postScoreBtn").disabled = !g;
+    $("#board").hidden = !g;
+    $("#board").innerHTML = g
+      ? (sc.top.length
+        ? sc.top.map((s, i) => `<li class="${i === 0 ? "first" : ""}${s.mine ? " mine" : ""}"><span class="rank">${i + 1}</span><span class="ini">${esc(s.initials)}</span><span class="pts">${fmt(s.score)}</span></li>`).join("")
+        : `<li style="grid-template-columns:1fr"><span class="muted">No scores yet. Be the first name on the board.</span></li>`)
+      : "";
+    $("#recent").innerHTML = sc.recent.length
+      ? sc.recent.map(s => `<li class="${s.mine ? "mine" : ""}"><span class="ini">${esc(s.initials)}</span><span class="game">${esc(s.gameTitle)}</span><span class="pts">${fmt(s.score)}</span></li>`).join("")
+      : `<li style="grid-template-columns:1fr"><span class="muted">Scores posted tonight show up here.</span></li>`;
+  }
+
+  $("#pickGameBtn").addEventListener("click", () => {
+    const p = $("#picker"); p.hidden = !p.hidden;
+    if (!p.hidden) { $("#pickerQ").value = ""; $("#pickerResults").innerHTML = ""; $("#pickerQ").focus(); }
+  });
+  let pkTimer;
+  $("#pickerQ").addEventListener("input", () => {
+    clearTimeout(pkTimer);
+    pkTimer = setTimeout(async () => {
+      const q = $("#pickerQ").value.trim();
+      if (!q) { $("#pickerResults").innerHTML = ""; return; }
+      try {
+        const r = await api("/api/games?" + new URLSearchParams({ q, limit: "8" }));
+        $("#pickerResults").innerHTML = r.items.length
+          ? r.items.map(g => `<li><button type="button" data-pick="${esc(g.id)}">${esc(g.title)}<small>${esc(g.system)}</small></button></li>`).join("")
+          : `<li><button type="button" disabled>No games match.</button></li>`;
+      } catch {}
+    }, 220);
+  });
+  $("#pickerResults").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-pick]"); if (!b) return;
+    S.scoreGameId = b.dataset.pick; $("#picker").hidden = true; refreshScores();
+  });
+
+  $("#postScoreBtn").addEventListener("click", () => {
+    if (!S.scores || !S.scores.game) return;
+    $("#sGame").textContent = S.scores.game.title;
+    $("#scoreError").textContent = "";
+    const saved = (localStorage.getItem("cn_initials") || "").split("");
+    [0, 1, 2].forEach(i => $("#ini" + i).value = saved[i] || "");
+    $("#scoreVal").value = "";
+    $("#scoreSheet").showModal();
+    (saved.length === 3 ? $("#scoreVal") : $("#ini0")).focus();
+  });
+
+  [0, 1, 2].forEach(i => {
+    const inp = $("#ini" + i);
+    inp.addEventListener("input", () => {
+      inp.value = inp.value.replace(/[^a-z]/gi, "").toUpperCase().slice(-1);
+      if (inp.value && i < 2) $("#ini" + (i + 1)).focus();
+      else if (inp.value && i === 2) $("#scoreVal").focus();
+    });
+    inp.addEventListener("keydown", (e) => {
+      if (e.key === "Backspace" && !inp.value && i > 0) $("#ini" + (i - 1)).focus();
+      if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        e.preventDefault();
+        const c = (inp.value || "A").charCodeAt(0) - 65;
+        inp.value = String.fromCharCode(65 + ((c + (e.key === "ArrowUp" ? 1 : 25)) % 26));
+      }
+    });
+  });
+  $("#scoreVal").addEventListener("input", (e) => {
+    const digits = e.target.value.replace(/\D/g, "").slice(0, 12);
+    e.target.value = digits ? Number(digits).toLocaleString() : "";
+  });
+
+  $("#scoreForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const initials = [0, 1, 2].map(i => $("#ini" + i).value).join("");
+    const score = Number($("#scoreVal").value.replace(/\D/g, ""));
+    if (!/^[A-Z]{3}$/.test(initials)) { $("#scoreError").textContent = "Three letters, A to Z, like the arcade."; $("#ini0").focus(); return; }
+    if (!$("#scoreVal").value) { $("#scoreError").textContent = "Enter your score."; $("#scoreVal").focus(); return; }
+    await withBusy($("#scoreSubmit"), async () => {
+      try {
+        const r = await api("/api/scores", { method: "POST", body: { gameId: S.scores.game.id, initials, score } });
+        localStorage.setItem("cn_initials", initials);
+        $("#scoreSheet").close();
+        toast(r.message || "Score posted.");
+      } catch (err) { $("#scoreError").textContent = err.message; }
+    });
+  });
+
+  $("#youBtn").addEventListener("click", () => { $("#nameVal").value = S.me ? S.me.name : ""; $("#nameError").textContent = ""; $("#nameSheet").showModal(); $("#nameVal").select(); });
+  $("#nameForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      const r = await api("/api/me/name", { method: "POST", body: { name: $("#nameVal").value } });
+      S.me = r.guest; $("#youName").textContent = r.guest.name; localStorage.setItem("cn_name", r.guest.name);
+      $("#nameSheet").close();
+    } catch (err) { $("#nameError").textContent = err.message; }
+  });
+
+  function setTab(tab) {
+    S.tab = tab;
+    for (const b of document.querySelectorAll(".tabbar [data-tab]")) b.setAttribute("aria-selected", String(b.dataset.tab === tab));
+    for (const t of ["browse", "queue", "scores"]) $("#tab-" + t).hidden = t !== tab;
+    if (tab === "scores") refreshScores();
+    window.scrollTo({ top: 0 });
+  }
+  document.querySelector(".tabbar").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) setTab(b.dataset.tab); });
+
+  document.addEventListener("click", (e) => {
+    const go = e.target.closest("[data-goto]");
+    if (go) { setTab(go.dataset.goto); return; }
+    const sc = e.target.closest("[data-scores]");
+    if (sc) { S.scoreGameId = sc.dataset.scores; for (const d of document.querySelectorAll("dialog[open]")) d.close(); setTab("scores"); return; }
+    const close = e.target.closest("[data-close]");
+    if (close) close.closest("dialog").close();
+  });
+  for (const d of document.querySelectorAll("dialog.sheet")) {
+    d.addEventListener("click", (e) => { if (e.target === d) d.close(); });
+    d.addEventListener("close", () => { const v = d.querySelector("video"); if (v) v.pause(); });
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>

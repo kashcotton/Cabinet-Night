@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Cabinet Night · TV</title>
+<link rel="icon" href="/brand/CabinetNight-Icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/theme.css">
+<style>
+  html, body { height: 100%; overflow: hidden; cursor: none; }
+  body { font-size: 1.5vh; }
+  .tv {
+    height: 100vh;
+    padding: 4.5vh 3.5vw;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: 3vh;
+    background:
+      radial-gradient(70vw 60vh at 18% 0%, #2a1f4a66, transparent 70%),
+      radial-gradient(50vw 50vh at 100% 100%, #00f0ff0f, transparent 70%),
+      var(--bg);
+  }
+
+  .top { display: flex; align-items: center; justify-content: space-between; }
+  .top img { height: 6vh; width: auto; display: block; }
+  .stats { display: flex; gap: 1.2vw; }
+  .stat {
+    font: 600 1.9vh/1 var(--font-display); letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--text-muted); padding: 1.1vh 1.4vw; border: 1px solid var(--hairline); border-radius: var(--radius-pill);
+  }
+  .stat b { color: var(--text-strong); font-weight: 700; }
+
+  .main { display: grid; grid-template-columns: 1.7fr 1fr; gap: 2.5vw; min-height: 0; }
+  .left, .right { display: grid; gap: 3vh; min-height: 0; }
+  .left { grid-template-rows: auto 1fr; }
+  .right { grid-template-rows: auto 1fr; }
+
+  .panel { background: var(--card); border: 1px solid var(--card-border); border-radius: 1.6vh; min-height: 0; }
+  .panel-title {
+    margin: 0 0 1.8vh; font: 700 2.1vh/1 var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted);
+    display: flex; align-items: baseline; justify-content: space-between; gap: 1vw;
+  }
+  .panel-title span { color: var(--text-muted); font-weight: 600; letter-spacing: 0.06em; text-transform: none; font-family: var(--font-text); font-size: 1.8vh; }
+
+  .stage { display: grid; grid-template-columns: auto 1fr; gap: 2.2vw; padding: 3vh 2vw; align-items: center; position: relative; overflow: hidden; }
+  .stage.ready { border-color: #ffda6499; box-shadow: inset 0 0 0 1px #ffda6433; }
+  .stage.playing { border-color: #00f0ff80; }
+  .art {
+    width: 15vw; width: min(15vw, 22vh); aspect-ratio: 3 / 4; border-radius: 1.2vh; background: var(--surface-2) center / cover no-repeat;
+    display: grid; place-items: center; overflow: hidden; border: 1px solid var(--hairline);
+  }
+  .art.wheel { background-size: 86% auto; background-color: #12111f; }
+  .art .fallback { font: 700 2.6vh/1.1 var(--font-display); color: var(--text-strong); text-align: center; padding: 1.5vh; text-transform: uppercase; }
+  .state-label { display: inline-flex; align-items: center; gap: 0.8vw; font: 700 2.3vh/1 var(--font-display); letter-spacing: 0.16em; text-transform: uppercase; }
+  .playing .state-label { color: var(--live); }
+  .ready .state-label { color: var(--gold); }
+  .idle .state-label { color: var(--accent); }
+  .playing .state-label::before { content: ""; width: 1.3vh; height: 1.3vh; border-radius: 50%; background: var(--live); animation: live 1.8s ease-in-out infinite; }
+  @keyframes live { 50% { opacity: 0.35; } }
+  .stage h1 {
+    margin: 1.6vh 0 1vh; font: 700 6.4vh/1.02 var(--font-display); color: var(--text-strong); text-transform: uppercase;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-wrap: balance;
+  }
+  .meta { color: var(--text-muted); font-size: 2.2vh; }
+  .call { margin-top: 2.4vh; font: 600 2.4vh/1.2 var(--font-text); color: var(--text-strong); }
+  .ready .call { color: var(--gold); }
+
+  .players { display: flex; flex-wrap: wrap; gap: 1vh 0.8vw; margin-top: 2.4vh; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 0.7vw; padding: 0.7vh 1.1vw 0.7vh 0.7vh;
+    border-radius: var(--radius-pill); background: var(--surface); border: 1px solid var(--slot);
+    font: 700 2.4vh/1 var(--font-display); color: var(--text-strong); text-transform: uppercase;
+  }
+  .chip i { font-style: normal; background: var(--slot); color: var(--bg); border-radius: var(--radius-pill); padding: 0.6vh 0.8vw; font-size: 1.8vh; }
+  .chip.open { border-style: dashed; color: var(--text-muted); background: transparent; }
+  .chip.open i { background: transparent; color: var(--text-muted); border: 1px dashed var(--text-muted); }
+  .s1 { --slot: var(--live); } .s2 { --slot: var(--vote); } .s3 { --slot: var(--gold); } .s4 { --slot: var(--accent); }
+  .s5, .s6, .s7, .s8 { --slot: var(--text-muted); }
+
+  .queue { padding: 3vh 2vw; display: flex; flex-direction: column; min-height: 0; }
+  .rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.2vh; align-content: start; overflow: hidden; flex: 1 1 auto; min-height: 0; }
+  .row {
+    display: grid; grid-template-columns: 4.5vh 1fr auto; align-items: center; gap: 1.2vw;
+    padding: 1.3vh 1.2vw; border-radius: 1.1vh; background: #0a09158c; border: 1px solid var(--hairline);
+  }
+  .num { font: 700 3vh/1 var(--font-display); color: var(--accent); text-align: center; }
+  .row:first-child .num { color: var(--gold); }
+  .row h3 { margin: 0; font: 700 2.7vh/1.1 var(--font-display); color: var(--text-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row p { margin: 0.5vh 0 0; color: var(--text-muted); font-size: 1.9vh; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row p b { color: var(--text); font-weight: 600; }
+  .row p .need { color: var(--live); }
+  .votes { display: inline-flex; align-items: center; gap: 0.5vw; font: 700 2.6vh/1 var(--font-display); color: var(--vote); }
+  .votes svg { width: 2.4vh; height: 2.4vh; }
+  .votes.zero { color: var(--text-muted); opacity: 0.6; }
+  .empty { color: var(--text-muted); font-size: 2.3vh; margin: 1vh 0 0; }
+  .more { color: var(--text-muted); font-size: 1.9vh; margin: 1.4vh 0 0; }
+
+  .join { padding: 3vh 2vw; display: grid; grid-template-columns: auto 1fr; gap: 1.6vw; align-items: center; }
+  .qr { width: 21vh; height: 21vh; background: #fafaff; border-radius: 1.2vh; padding: 0.6vh; }
+  .qr svg { width: 100%; height: 100%; display: block; }
+  .join h2 { margin: 0 0 1.4vh; font: 700 3.4vh/1.05 var(--font-display); color: var(--text-strong); text-transform: uppercase; }
+  .pin-label { font: 600 1.7vh/1 var(--font-text); color: var(--text-muted); letter-spacing: 0.12em; text-transform: uppercase; }
+  .pin {
+    margin: 0.8vh 0 1.2vh; font: 700 6.4vh/1 var(--font-display); letter-spacing: 0.22em;
+    background: var(--cta); -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .url { color: var(--text-muted); font-size: 1.8vh; word-break: break-all; }
+
+  .scores { padding: 3vh 2vw; display: flex; flex-direction: column; min-height: 0; }
+  .board { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.9vh; align-content: start; overflow: hidden; flex: 1 1 auto; min-height: 0; }
+  .score { display: grid; grid-template-columns: 4vh auto 1fr; align-items: baseline; gap: 1vw; padding: 1vh 1vw; border-radius: 1vh; background: #0a09158c; }
+  .score .rank { font: 700 2.4vh/1 var(--font-display); color: var(--text-muted); }
+  .board.ranked .score:first-child .rank, .board.ranked .score:first-child .pts { color: var(--gold); }
+  .score .ini { font: 700 2.8vh/1 var(--font-display); color: var(--text-strong); letter-spacing: 0.16em; }
+  .score .pts { font: 700 2.8vh/1 var(--font-display); color: var(--text-strong); text-align: right; font-variant-numeric: tabular-nums; }
+  .score .on { grid-column: 2 / -1; color: var(--text-muted); font-size: 1.7vh; margin-top: -0.4vh; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .foot { display: flex; justify-content: space-between; color: #a4a3b899; font-size: 1.6vh; }
+
+  .gate { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg); text-align: center; padding: 8vh 8vw; }
+  .gate img { height: 12vh; margin-bottom: 4vh; }
+  .gate h1 { margin: 0 0 2vh; font: 700 4.4vh/1.1 var(--font-display); color: var(--text-strong); text-transform: uppercase; }
+  .gate p { margin: 0 auto; max-width: 60vw; font-size: 2.4vh; color: var(--text-muted); }
+
+  .offline { position: fixed; top: 2vh; left: 50%; transform: translateX(-50%); padding: 1vh 1.6vw; border-radius: var(--radius-pill); background: #ff6b8a26; color: var(--danger); font: 600 1.9vh/1 var(--font-text); }
+
+  @media (max-aspect-ratio: 4/3) {
+    .main { grid-template-columns: 1fr; }
+    .right { grid-template-columns: 1fr 1fr; grid-template-rows: auto; }
+  }
+  @media (prefers-reduced-motion: reduce) { .playing .state-label::before { animation: none; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-heart" viewBox="0 0 24 24"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.1 0 3.6 1.1 5.2 3 1.6-1.9 3.1-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21Z"/></symbol>
+</svg>
+
+<main class="tv" id="tv" hidden>
+  <header class="top">
+    <img src="/brand/CabinetNight-Horizontal-Clear.svg" alt="Cabinet Night">
+    <div class="stats">
+      <span class="stat" id="mode"></span>
+      <span class="stat" id="guestsStat" hidden><b id="guests">0</b> <span id="guestsLabel">phones in</span></span>
+    </div>
+  </header>
+
+  <section class="main">
+    <div class="left">
+      <article class="panel stage idle" id="stage">
+        <div class="art" id="art"></div>
+        <div>
+          <div class="state-label" id="stateLabel"></div>
+          <h1 id="stageTitle"></h1>
+          <div class="meta" id="stageMeta"></div>
+          <div class="players" id="stagePlayers"></div>
+          <div class="call" id="stageCall"></div>
+        </div>
+      </article>
+
+      <article class="panel queue">
+        <h2 class="panel-title">Queue <span id="queueHint"></span></h2>
+        <ol class="rows" id="rows"></ol>
+        <p class="empty" id="queueEmpty" hidden>No games queued yet. Scan the code and pick one.</p>
+        <p class="more" id="queueMore" hidden></p>
+      </article>
+    </div>
+
+    <div class="right">
+      <article class="panel join">
+        <div class="qr" id="qr"></div>
+        <div>
+          <h2>Scan to join</h2>
+          <div class="pin-label">Room PIN</div>
+          <div class="pin" id="pin"></div>
+          <div class="url" id="url"></div>
+        </div>
+      </article>
+
+      <article class="panel scores">
+        <h2 class="panel-title" id="scoresTitle">High scores</h2>
+        <ol class="board" id="board"></ol>
+        <p class="empty" id="scoresEmpty" hidden>No scores yet tonight. Post yours from your phone.</p>
+      </article>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <span>Queue, vote and join a game from your phone.</span>
+    <span>Unofficial community plugin for HyperSpin. Not affiliated with HyperSpin.</span>
+  </footer>
+</main>
+
+<div class="gate" id="gate" hidden>
+  <div>
+    <img src="/brand/CabinetNight-Clear.svg" alt="Cabinet Night">
+    <h1>Open the TV link</h1>
+    <p id="gateText">On the host console, open Room and scan the TV board code with this screen's browser, or type the TV link shown there.</p>
+  </div>
+</div>
+
+<div class="offline" id="offline" hidden>Reconnecting…</div>
+
+<script>
+(function () {
+  var KEY_STORE = "cn_display_key";
+  var hash = location.hash.replace(/^#/, "");
+  var match = /(?:^|&)key=([A-Za-z0-9]+)/.exec(hash);
+  if (match) {
+    try { localStorage.setItem(KEY_STORE, match[1]); } catch (e) {}
+    history.replaceState(null, "", location.pathname);
+  }
+  var key = match ? match[1] : (function () { try { return localStorage.getItem(KEY_STORE) || ""; } catch (e) { return ""; } })();
+
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  };
+  var MODES = { democracy: "Democracy", host_lock: "Host picks", round_robin: "Taking turns" };
+  var lastQr = "";
+  var failures = 0;
+
+  function slotChips(item, withOpen) {
+    var html = item.players.map(function (p) {
+      return '<span class="chip s' + p.slot + '"><i>P' + p.slot + "</i>" + esc(p.name) + "</span>";
+    }).join("");
+    if (withOpen) {
+      for (var s = item.players.length + 1; s <= Math.min(item.maxPlayers, 4); s++)
+        html += '<span class="chip open s' + s + '"><i>P' + s + "</i>Open</span>";
+    }
+    return html;
+  }
+
+  function art(game) {
+    var el = $("art");
+    el.className = "art";
+    el.style.backgroundImage = "";
+    el.innerHTML = "";
+    if (!game) { el.innerHTML = '<img src="/brand/CabinetNight-Icon.svg" alt="" style="width:55%">'; return; }
+    if (game.art) el.style.backgroundImage = "url('" + game.art + "')";
+    else if (game.wheel) { el.className = "art wheel"; el.style.backgroundImage = "url('" + game.wheel + "')"; }
+    else el.innerHTML = '<div class="fallback">' + esc(game.title) + "</div>";
+  }
+
+  function meta(game) {
+    return [game.system, game.year, game.manufacturer].filter(Boolean).map(esc).join(" · ");
+  }
+
+  function renderStage(d) {
+    var stage = $("stage");
+    var item = d.ready || d.nowPlaying;
+    if (d.ready) {
+      stage.className = "panel stage ready";
+      $("stateLabel").textContent = "Up next";
+      $("stageCall").textContent = d.ready.players.length > 1 ? "Players, head to the cabinet." : esc(d.ready.players[0].name) + ", you're up. Head to the cabinet.";
+    } else if (d.nowPlaying) {
+      stage.className = "panel stage playing";
+      $("stateLabel").textContent = "Now playing";
+      $("stageCall").textContent = "";
+    } else {
+      stage.className = "panel stage idle";
+      $("stateLabel").textContent = "Cabinet's open";
+      $("stageTitle").textContent = d.upcomingCount ? "Next game coming up" : "Pick the first game";
+      $("stageMeta").textContent = d.upcomingCount ? "The host will call the next pick." : "Scan the code with your phone to browse the library.";
+      $("stagePlayers").innerHTML = "";
+      $("stageCall").textContent = "";
+      art(null);
+      return;
+    }
+    $("stageTitle").textContent = item.game.title;
+    $("stageMeta").innerHTML = meta(item.game);
+    $("stagePlayers").innerHTML = slotChips(item, false);
+    art(item.game);
+  }
+
+  function renderQueue(d) {
+    $("queueHint").textContent = MODES[d.mode] ? MODES[d.mode] + " mode" : "";
+    $("queueEmpty").hidden = d.upcoming.length > 0;
+    $("rows").innerHTML = d.upcoming.map(function (item, i) {
+      var names = item.players.map(function (p) { return "<b>" + esc(p.name) + "</b>"; }).join(", ");
+      var open = Math.min(item.maxPlayers, 4) - item.players.length;
+      var need = open > 0 && item.maxPlayers > 1
+        ? ' · <span class="need">' + open + " open slot" + (open === 1 ? "" : "s") + "</span>" : "";
+      return '<li class="row"><span class="num">' + (i + 1) + "</span><div><h3>" + esc(item.game.title) + "</h3><p>" +
+        esc(item.game.system) + " · " + names + need + '</p></div><span class="votes' + (item.votes ? "" : " zero") +
+        '"><svg aria-hidden="true"><use href="#i-heart"/></svg>' + item.votes + "</span></li>";
+    }).join("");
+    var rows = $("rows");
+    var hiddenRows = 0;
+    while (rows.children.length > 1 && rows.scrollHeight > rows.clientHeight + 1) {
+      rows.removeChild(rows.lastElementChild);
+      hiddenRows++;
+    }
+    var more = d.upcomingCount - d.upcoming.length + hiddenRows;
+    $("queueMore").hidden = more <= 0;
+    $("queueMore").textContent = "+ " + more + " more in the queue";
+  }
+
+  function trim(list) {
+    while (list.children.length > 1 && list.scrollHeight > list.clientHeight + 1) list.removeChild(list.lastElementChild);
+  }
+
+  function renderScores(d) {
+    var s = d.scores;
+    var list = s.top.length ? s.top : s.recent.slice().sort(function (a, b) { return b.score - a.score; });
+    $("scoresTitle").innerHTML = s.top.length && s.game
+      ? "High scores <span>" + esc(s.game.title) + "</span>"
+      : "Tonight's scores";
+    $("scoresEmpty").hidden = list.length > 0;
+    $("board").className = s.top.length ? "board ranked" : "board";
+    $("board").innerHTML = list.slice(0, 5).map(function (r, i) {
+      var on = s.top.length ? "" : '<span class="on">' + esc(r.gameTitle || "") + "</span>";
+      var rank = s.top.length ? String(i + 1) : "";
+      return '<li class="score"><span class="rank">' + rank + '</span><span class="ini">' + esc(r.initials) +
+        '</span><span class="pts">' + Number(r.score).toLocaleString() + "</span>" + on + "</li>";
+    }).join("");
+    trim($("board"));
+  }
+
+  function render(d) {
+    $("gate").hidden = true;
+    $("tv").hidden = false;
+    $("mode").textContent = MODES[d.mode] || "";
+    $("guestsStat").hidden = !d.guests;
+    $("guests").textContent = d.guests;
+    $("guestsLabel").textContent = d.guests === 1 ? "phone in" : "phones in";
+    $("pin").textContent = d.join.pin;
+    $("url").textContent = d.join.url.split("#")[0].replace(/^https?:\/\//, "").replace(/\/$/, "");
+    if (d.join.qr !== lastQr) { $("qr").innerHTML = d.join.qr; lastQr = d.join.qr; }
+    renderStage(d);
+    renderQueue(d);
+    renderScores(d);
+  }
+
+  function poll() {
+    var xhr = new XMLHttpRequest();
+    xhr.open("GET", "/api/tv", true);
+    if (key) xhr.setRequestHeader("X-CN-Display", key);
+    xhr.timeout = 8000;
+    xhr.onload = function () {
+      if (xhr.status === 401 || xhr.status === 429) {
+        $("tv").hidden = true;
+        $("gate").hidden = false;
+        if (xhr.status === 429) $("gateText").textContent = "Too many wrong TV links. Wait a few minutes, then open the link from the host console again.";
+        setTimeout(poll, 10000);
+        return;
+      }
+      if (xhr.status !== 200) return fail();
+      failures = 0;
+      $("offline").hidden = true;
+      try { render(JSON.parse(xhr.responseText)); } catch (e) {}
+      setTimeout(poll, 2000);
+    };
+    xhr.onerror = xhr.ontimeout = fail;
+    xhr.send();
+  }
+
+  function fail() {
+    failures++;
+    $("offline").hidden = failures < 2;
+    setTimeout(poll, Math.min(15000, 2000 * failures));
+  }
+
+  poll();
+})();
+</script>
+</body>
+</html>
