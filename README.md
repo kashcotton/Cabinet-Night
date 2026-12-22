@@ -400,6 +400,10 @@ Everything Cabinet Night writes lives in the data folder:
 
 Report bugs and ask questions in [GitHub Issues](https://github.com/kashcotton/Cabinet-Night/issues). Include your OS, how HyperSpin is set up, and `logs/cabinet-night.log` from the data folder.
 
+## Supporting the project
+
+Cabinet Night is free. If it made your game night better, you can support it through [GitHub Sponsors](https://github.com/sponsors/kashcotton) or [Ko-fi](https://ko-fi.com/kashcotton).
+
 ## License
 
 Cabinet Night is released under the [MIT License](LICENSE). Bundled components keep their own licenses, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
