@@ -10,9 +10,9 @@
 <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
 <link rel="stylesheet" href="/theme.css">
 <style>
-  .topbar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: var(--s3); padding: calc(var(--s2) + env(safe-area-inset-top)) var(--s4) var(--s2); background: #0a0915f2; border-bottom: 1px solid var(--hairline); backdrop-filter: saturate(140%) blur(10px); }
+  .topbar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: var(--s3); padding: calc(var(--s2) + env(safe-area-inset-top)) var(--s4) var(--s2); background: var(--bar); border-bottom: 1px solid var(--hairline); backdrop-filter: saturate(140%) blur(10px); }
   .topbar .logo { height: 34px; width: auto; margin-left: -6px; }
-  .topbar .role { padding: 3px 10px; border-radius: var(--radius-pill); border: 1px solid var(--live); color: var(--live); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+  .topbar .role { padding: 4px 10px; border-radius: var(--radius-pill); background: var(--fill); color: var(--fill-ink); font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
   .topbar .spacer { flex: 1; }
   .conn { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
   .conn[data-state="down"] { background: var(--gold); animation: live-pulse 1.2s infinite; }
@@ -31,17 +31,17 @@
   .deck-main { display: grid; grid-template-columns: 76px 1fr; gap: var(--s4); align-items: center; }
   .deck-main.no-art { grid-template-columns: 1fr; }
   .deck .art { width: 76px; aspect-ratio: 3 / 4; border-radius: var(--radius); overflow: hidden; }
-  .deck h1 { margin: 4px 0; font: 700 24px/1.15 var(--font-display); color: var(--text-strong); overflow-wrap: anywhere; }
+  .deck h1 { margin: 4px 0; font: 700 26px/1.12 var(--font-display); letter-spacing: -0.03em; color: var(--text-strong); overflow-wrap: anywhere; }
   .deck p { margin: 0; color: var(--text); font-size: 14px; }
-  .status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--live); }
-  .status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: live-pulse 1.6s infinite; }
-  .status.is-ready { color: var(--gold); }
+  .status { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: var(--radius-pill); background: var(--live-soft); color: var(--live); font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+  .status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: live-pulse 1.6s infinite; }
+  .status.is-ready { background: var(--gold-soft); color: var(--gold); }
   .status.is-ready::before { animation: none; }
-  .status.is-idle { color: var(--text-muted); }
+  .status.is-idle { background: #ffffff0f; color: var(--text); }
   .status.is-idle::before { animation: none; }
   .deck-actions .btn { white-space: nowrap; }
   .deck-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--s2); margin-top: var(--s4); }
-  .launch-msg { margin-top: var(--s3); padding: var(--s3); border-radius: var(--radius); background: #0a091599; font-size: 14px; color: var(--text); }
+  .launch-msg { margin-top: var(--s3); padding: var(--s3); border-radius: var(--radius); background: #10101b99; font-size: 14px; color: var(--text); }
 
   .hint { display: grid; grid-template-columns: 1fr auto; gap: var(--s3); align-items: center; margin-top: var(--s3); padding: var(--s3); border-radius: var(--radius); border: 1px solid #ffda6466; background: var(--gold-soft); }
   .hint p { margin: 0; color: var(--text-strong); font-size: 14px; }
@@ -54,8 +54,8 @@
   .poster > img.wheel { width: 86%; object-fit: contain; }
   .poster > .ttl { padding: 8%; font: 700 10px/1.1 var(--font-display); color: var(--text-strong); text-align: center; text-transform: uppercase; overflow-wrap: anywhere; }
 
-  .q-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
-  .q-row { display: grid; grid-template-columns: 24px 40px 1fr auto; gap: var(--s3); align-items: center; padding: var(--s2); border-radius: var(--radius); background: var(--surface); border: 1px solid var(--hairline); }
+  .q-list { list-style: none; margin: 0; padding: 0; display: grid; border-top: 1px solid var(--rule); }
+  .q-row { display: grid; grid-template-columns: 24px 40px 1fr auto; gap: var(--s3); align-items: center; padding: 10px 0; border-bottom: 1px solid var(--rule); }
   .q-row .pos { font: 700 16px/1 var(--font-display); color: var(--text-muted); text-align: center; }
   .q-row .thumb { width: 40px; aspect-ratio: 3 / 4; border-radius: 5px; overflow: hidden; }
   .q-row .title { font-weight: 600; color: var(--text-strong); line-height: 1.25; overflow-wrap: anywhere; }
@@ -64,7 +64,7 @@
   .q-row .icon-btn { width: 40px; height: 40px; }
   .votes { display: inline-flex; align-items: center; gap: 4px; min-width: 44px; justify-content: center; font-weight: 700; color: var(--text-strong); }
   .votes svg { width: 16px; height: 16px; color: var(--vote); }
-  .empty { padding: var(--s5); text-align: center; color: var(--text); border: 1px dashed #ffffff26; border-radius: var(--radius-card); }
+  .empty { padding: var(--s5); text-align: center; color: var(--text); border: 1px solid var(--hairline); border-radius: var(--radius-card); background: var(--band); }
 
   .qr-wrap { display: grid; grid-template-columns: minmax(150px, 210px) 1fr; gap: var(--s4); align-items: center; }
   @media (max-width: 420px) { .qr-wrap { grid-template-columns: 1fr; justify-items: center; text-align: center; } }
@@ -77,7 +77,7 @@
   .kv dd { margin: 0; color: var(--text-strong); overflow-wrap: anywhere; }
   .divider { height: 1px; background: var(--hairline); margin: var(--s5) 0; }
   .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); }
-  .toggle-row h3 { margin: 0; font-size: 16px; color: var(--text-strong); }
+  .toggle-row h3 { margin: 0; font-size: 15px; font-weight: 600; color: var(--text-strong); }
   .toggle-row p { margin: 2px 0 0; font-size: 14px; color: var(--text-muted); }
   .err { margin-top: var(--s3); color: var(--danger); font-size: 14px; font-weight: 600; }
   .stack { display: grid; gap: var(--s3); }
@@ -86,7 +86,7 @@
   .login { min-height: 100dvh; display: grid; place-content: center; padding: var(--s5); }
   .login form { width: min(360px, 90vw); display: grid; gap: var(--s4); }
   .login img { width: 200px; margin: 0 auto var(--s2); }
-  .login h1 { margin: 0; text-align: center; font: 700 22px/1.2 var(--font-display); color: var(--text-strong); }
+  .login h1 { margin: 0; text-align: center; font: 700 26px/1.15 var(--font-display); letter-spacing: -0.03em; color: var(--text-strong); }
   .login p { margin: 0; text-align: center; color: var(--text); }
   .pin-field { font: 700 26px/1 var(--font-display); letter-spacing: 0.3em; text-align: center; }
   .form-error { margin: 0; min-height: 1.45em; color: var(--danger); font-size: 14px; font-weight: 600; text-align: center; }
@@ -329,7 +329,7 @@
     if (np) {
       el.dataset.kind = "playing";
       html = `<div class="deck-main"><div class="art">${poster(np.game)}</div><div><span class="status">Now playing</span><h1>${esc(np.game.title)}</h1><p>${esc(np.game.system)} · ${players(np)}</p></div></div>
-        <div class="deck-actions"><button class="btn btn-live" data-act="done"><svg><use href="#i-check"/></svg>Game's done</button><button class="btn btn-quiet" data-skip="${np.id}">Skip</button></div>`;
+        <div class="deck-actions"><button class="btn btn-primary" data-act="done"><svg><use href="#i-check"/></svg>Game's done</button><button class="btn btn-quiet" data-skip="${np.id}">Skip</button></div>`;
     } else if (rd) {
       el.dataset.kind = "ready";
       html = `<div class="deck-main"><div class="art">${poster(rd.game)}</div><div><span class="status is-ready">Start this on the cabinet</span><h1>${esc(rd.game.title)}</h1><p>${esc(rd.game.system)} · ${players(rd)}</p></div></div>
@@ -344,7 +344,7 @@
     }
     for (const h of host.hints || []) {
       const btn = h.kind === "launched" && rd ? `<button class="btn btn-primary btn-sm" data-act="playing" data-hint="${esc(h.id)}">Mark ${esc(rd.game.title)} playing</button>`
-        : h.kind === "closed" && np ? `<button class="btn btn-live btn-sm" data-act="done" data-hint="${esc(h.id)}">Mark done</button>`
+        : h.kind === "closed" && np ? `<button class="btn btn-primary btn-sm" data-act="done" data-hint="${esc(h.id)}">Mark done</button>`
         : h.kind === "security" && h.id.startsWith("security-remote") && host.join.remoteEnabled
           ? `<button class="btn btn-quiet btn-sm" data-sec="rotate" data-hint-id="${esc(h.id)}">New code</button><button class="btn btn-danger btn-sm" data-sec="off" data-hint-id="${esc(h.id)}">Turn off online</button>`
         : "";
