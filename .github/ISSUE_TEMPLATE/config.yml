@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: HyperSpin and HyperHQ help
+    url: https://docs.hyperspin-fe.com
+    about: Questions about HyperSpin or HyperHQ themselves belong with the HyperSpin docs and community.

@@ -1,0 +1,15 @@
+name: Feature request
+description: An idea that would make game nights better.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to happen?
+      description: Describe the moment at a game night where this would help.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Anything you've tried instead?

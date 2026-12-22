@@ -1,0 +1,57 @@
+name: Bug report
+description: Something isn't working the way it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Cabinet Night version
+      placeholder: 0.1.1
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Cabinet OS
+      options:
+        - Windows 10/11
+        - Linux (KDE Plasma)
+        - Linux (GNOME)
+        - Linux (Sway, Hyprland or another wlroots compositor)
+        - Linux (X11 desktop)
+        - Linux (other)
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where does it happen?
+      options:
+        - Installing or updating in HyperHQ
+        - Finding my library or artwork
+        - Phones joining or the guest app
+        - Host console
+        - Cabinet cards (join or up next)
+        - Second-screen TV board
+        - Online access
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: setup
+    attributes:
+      label: Setup
+      description: Where HyperSpin is installed, where your Databases and Media folders are, and anything unusual about your cabinet or network.
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: The end of logs/cabinet-night.log from the data folder. Remove anything private first.
+      render: text
