@@ -359,6 +359,8 @@ Each zip has `plugin.json` and a self-contained single executable at its root, s
    ```
 3. The release workflow runs the tests, checks the tag matches `plugin.json`, builds every package, validates them and publishes a GitHub release with the zips and `hyperhq-plugin.json`.
 
+Releases are published with the `RELEASE_TOKEN` repository secret when it's set, so they show the maintainer as the author instead of `github-actions`. Use a fine-grained personal access token limited to this repository with **Contents: Read and write**. Without the secret the workflow falls back to the built-in token.
+
 A version with a suffix such as `0.2.0-beta.1` is published as a prerelease, which HyperHQ doesn't offer to normal users. HyperHQ installs and updates only from public repositories.
 
 ### Project layout
