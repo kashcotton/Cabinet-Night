@@ -183,6 +183,33 @@ public class ConfigTests
     }
 
     [Fact]
+    public void Library_is_found_from_the_plugin_folder()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "cn-loc-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var hs = Path.Combine(root, "HyperSpin");
+            Directory.CreateDirectory(Path.Combine(hs, "Databases", "Main Menu"));
+            File.WriteAllText(Path.Combine(hs, "Databases", "Main Menu", "Main Menu.xml"), "<menu><game name=\"Arcade\"/></menu>");
+            Directory.CreateDirectory(Path.Combine(hs, "Databases", "Arcade"));
+            File.WriteAllText(Path.Combine(hs, "Databases", "Arcade", "Arcade.xml"), "<menu></menu>");
+            var plugin = Directory.CreateDirectory(Path.Combine(hs, "plugins", "cabinet-night")).FullName;
+            var empty = Directory.CreateDirectory(Path.Combine(root, "Other", "Databases")).Parent!.FullName;
+
+            Assert.Equal(Path.Combine(hs, "Databases"), Indexer.LibraryLocator.FindDatabases(plugin));
+            Assert.Equal(Path.Combine(hs, "Databases"), Indexer.LibraryLocator.FindDatabases(Path.Combine(root, "nowhere"), [empty, hs]));
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
+    public void Tv_board_is_off_unless_asked_for()
+    {
+        Assert.False(new AppSettings().TvBoard);
+        Assert.True(AppSettings.From(new Dictionary<string, string?> { ["tvBoard"] = "true" }).TvBoard);
+    }
+
+    [Fact]
     public void Plugin_manifest_has_required_fields()
     {
         var m = Manifest();
@@ -192,6 +219,7 @@ public class ConfigTests
         Assert.Matches("^[a-z0-9_-]{1,128}$", m.GetProperty("id").GetString());
         Assert.Matches(@"^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$", m.GetProperty("version").GetString());
         Assert.Matches("^https://github\\.com/[^/]+/[^/]+$", m.GetProperty("repository").GetString());
+        Assert.Contains(m.GetProperty("pluginHosts").EnumerateArray(), h => h.GetString() == "hyperhq");
         Assert.NotEmpty(m.GetProperty("capabilities").EnumerateArray());
         Assert.Contains(m.GetProperty("capabilities").EnumerateArray(), c => c.GetProperty("name").GetString() == "persistent-service");
         foreach (var p in m.GetProperty("permissions").EnumerateArray())

@@ -112,7 +112,7 @@ public static partial class WebServer
 
         web.MapGet("/", () => Page(files, "index.html"));
         if (!remote) web.MapGet("/host", () => Page(files, "host.html"));
-        if (!remote) web.MapGet("/tv", () => Page(files, "tv.html"));
+        if (!remote) web.MapGet("/tv", () => app.Settings.TvBoard ? Page(files, "tv.html") : Results.NotFound());
         web.UseStaticFiles(new StaticFileOptions
         {
             FileProvider = files,

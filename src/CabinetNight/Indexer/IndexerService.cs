@@ -44,9 +44,20 @@ public sealed class IndexerService(Db db, Func<AppSettings> settings, ILogger lo
             var thumbs = new Thumbs(CacheDir, log);
             Directory.CreateDirectory(CacheDir);
 
-            if (string.IsNullOrWhiteSpace(s.DatabasesDir) || !Directory.Exists(s.DatabasesDir))
+            if (string.IsNullOrWhiteSpace(s.DatabasesDir))
             {
-                Set(_status with { Running = false, Phase = "not configured", Error = "HyperSpin Databases folder is not set or does not exist.", FfmpegFound = ffmpeg is not null });
+                var found = LibraryLocator.FindDatabases();
+                if (found is null)
+                {
+                    Set(_status with { Running = false, Phase = "not configured", Error = "Couldn't find your HyperSpin Databases folder. Set it in the plugin settings.", FfmpegFound = ffmpeg is not null });
+                    return;
+                }
+                log.LogInformation("Found the HyperSpin library at {Dir}", found);
+                s = s with { DatabasesDir = found };
+            }
+            else if (!Directory.Exists(s.DatabasesDir))
+            {
+                Set(_status with { Running = false, Phase = "not configured", Error = "The HyperSpin Databases folder in settings doesn't exist.", FfmpegFound = ffmpeg is not null });
                 return;
             }
 

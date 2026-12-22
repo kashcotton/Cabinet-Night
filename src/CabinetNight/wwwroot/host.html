@@ -164,9 +164,15 @@
 
         <div class="divider"></div>
 
-        <div>
-          <h3 style="margin:0; font-size:16px; color:var(--text-strong)">TV board</h3>
-          <p class="muted" style="font-size:14px; margin: var(--s1) 0 var(--s3)">Who's playing, who's up next, the queue and tonight's high scores, sized for a TV or a second screen. Scan this with the TV's browser or open it on a laptop plugged into the TV.</p>
+        <div class="toggle-row">
+          <div>
+            <h3>Second-screen TV board</h3>
+            <p>Only if HyperSpin isn't already on the TV. A full-screen board for another screen in the room.</p>
+          </div>
+          <label class="switch"><input type="checkbox" id="tvToggle" aria-label="Second-screen TV board"><span></span></label>
+        </div>
+        <div id="tvBody" hidden>
+          <p class="muted" style="font-size:14px; margin: var(--s3) 0">Who's playing, who's up next, the queue and tonight's high scores. Scan this with the TV's browser or open it on a laptop plugged into the TV.</p>
           <div class="qr-wrap">
             <div class="qr" id="qrTv" role="img" aria-label="QR code for the TV board"></div>
             <div><div class="url" id="tvUrl"></div></div>
@@ -381,6 +387,8 @@
     $("#pin").textContent = j.pin;
     $("#lanUrl").textContent = j.lanUrls[0].split("#")[0];
     $("#remoteToggle").checked = j.remoteEnabled;
+    $("#tvToggle").checked = !!S.state.host.settings.tvBoard;
+    $("#tvBody").hidden = !S.state.host.settings.tvBoard;
     $("#remoteBody").hidden = !j.remoteEnabled;
     $("#remotePin").textContent = j.remoteUp ? j.remotePin : "";
     $("#remoteUrl").textContent = j.remoteUp ? j.remoteUrl : (j.remoteEnabled ? "Starting the tunnel… this takes a few seconds." : "");
@@ -441,6 +449,12 @@
     if (on) $("#remoteUrl").textContent = "Starting the tunnel… this takes a few seconds.";
     const r = await act(null, "/api/host/remote", { enabled: on });
     if (!r) e.target.checked = !on;
+  });
+  $("#tvToggle").addEventListener("change", async (e) => {
+    const on = e.target.checked;
+    $("#tvBody").hidden = !on;
+    const r = await act(null, "/api/host/tv", { enabled: on });
+    if (!r) { e.target.checked = !on; $("#tvBody").hidden = on; }
   });
   $("#tvRotate").addEventListener("click", async (e) => {
     if (!confirm("Make a new TV link? Screens using the old link will need the new one.")) return;

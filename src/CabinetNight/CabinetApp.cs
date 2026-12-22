@@ -387,7 +387,7 @@ public sealed class CabinetApp : IAsyncDisposable
                 {
                     autoAdvance = s.AutoAdvance, maxPerGuest = s.MaxPerGuest, requeueCooldownMin = s.RequeueCooldownMin,
                     launchAssist = s.LaunchAssist == LaunchAssist.NavigateOnly ? "navigate_only" : "off",
-                    databasesDir = s.DatabasesDir, mediaRoot = s.MediaRoot, dataDir = s.DataDir, mock = s.Mock,
+                    databasesDir = s.DatabasesDir, mediaRoot = s.MediaRoot, dataDir = s.DataDir, mock = s.Mock, tvBoard = s.TvBoard,
                 },
             };
         }

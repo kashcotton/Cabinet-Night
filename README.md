@@ -5,11 +5,12 @@
 <p align="center">
   <strong>The party layer for your HyperSpin arcade cabinet.</strong><br>
   Guests join from their phones to queue games, team up for multiplayer, vote on what's next and post high scores.<br>
-  The cabinet and the TV keep everyone in the loop.
+  Whether HyperSpin runs on a cabinet or the living-room TV, everyone stays in the loop.
 </p>
 
 <p align="center">
   <a href="#install">Install</a> ·
+  <a href="#playing-on-a-tv">On a TV</a> ·
   <a href="#how-a-night-works">How it works</a> ·
   <a href="#configuration">Configuration</a> ·
   <a href="#security">Security</a> ·
@@ -17,7 +18,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/tv-board.png" alt="The TV board: the next game with its four players, the queue, the join code and tonight's scores" width="900">
+  <img src="docs/images/cabinet-cards.png" alt="The cards Cabinet Night shows on the cabinet screen: Scan to join, and Up next with four players" width="760">
 </p>
 
 ---
@@ -29,8 +30,8 @@ A cabinet at a party usually has one person in charge and a crowd asking "what's
 | Screen | What it shows |
 |---|---|
 | **Guests' phones** | Browse your library, queue picks, join a game as P2–P4, vote and post scores. Nothing to install: scan the QR code and enter the room PIN. |
-| **The cabinet** | A small card in the corner with the join code, or who's up next. It never takes focus and never appears during a game. |
-| **The TV** | A full-screen board with what's playing, who's up, the queue, the join code and tonight's high scores. |
+| **The cabinet or TV running HyperSpin** | A card in the corner with the join code, or who's up next. It never takes focus and never appears during a game. |
+| **A second screen** (optional) | A full-screen board with what's playing, who's up, the queue and tonight's high scores. Off unless you turn it on. |
 | **The host** | A console on the cabinet or your phone for calling games, setting the queue rules and running the room. |
 
 Cabinet Night never launches games or sends input to HyperSpin. You start each game yourself, so an active run is never interrupted.
@@ -40,16 +41,16 @@ Cabinet Night never launches games or sends input to HyperSpin. You start each g
 1. **Start HyperSpin.** Cabinet Night starts with HyperHQ, indexes your library in the background and shows a **Scan to join** card on the cabinet screen.
 2. **Guests join.** They scan the code, type a name and the 4-digit room PIN, then start browsing.
 3. **The queue fills up.** Each guest can have two picks in line at a time. Others vote picks up, or tap **Join as P2** to play along.
-4. **You call the next game.** The pick moves to *Up next*. The cabinet card, the TV and every player's phone tell the players to head to the cabinet, and their phones buzz.
+4. **You call the next game.** The pick moves to *Up next*. A card on the HyperSpin screen and every player's phone tell the players to head to the cabinet, and their phones buzz.
 5. **You start it on the cabinet**, then tap **It's playing**. When it's over, tap **Game's done**. The next pick is called automatically.
-6. **Scores go up.** Players post 3-initial scores from their phones. Leaderboards show on the phones and the TV.
+6. **Scores go up.** Players post 3-initial scores from their phones and see the leaderboards there.
 
 ### Multiplayer
 
 Cabinet Night reads each game's player count from your HyperSpin database (`<players>`, such as `2`, `1-4` or `4 Simultaneous`).
 
 - The guest who queued a game is **P1**. Other guests in the room can take the open slots, up to the game's player count.
-- Player slots are colour coded: P1 cyan, P2 magenta, P3 gold, P4 violet. The colours match on phones, the TV and the cabinet card.
+- Player slots are colour coded: P1 cyan, P2 magenta, P3 gold, P4 violet. The colours match on phones, the cabinet card and the TV board.
 - In Democracy mode, each player who joins counts toward the pick's ranking, so a full four-player game moves up the queue.
 - Joining doesn't use up a guest's own picks. Online guests (see [Remote Access](#remote-access)) can vote but can't take a slot, because they aren't at the cabinet.
 
@@ -69,16 +70,19 @@ House rules: a game can't be queued twice. A game that just finished can be queu
   <tr>
     <td width="34%" valign="top"><img src="docs/images/phone-queue.png" alt="Phone queue with player slots and a Join as P3 button"></td>
     <td valign="top">
-      <img src="docs/images/cabinet-cards.png" alt="Cabinet cards: Scan to join, and Up next with players">
-      <br><br>
-      <img src="docs/images/host-console.png" alt="Host console with the called game, queue, room and TV board panels">
+      <img src="docs/images/host-console.png" alt="Host console with the called game, the queue and the room panel">
     </td>
   </tr>
   <tr>
     <td valign="top"><sub>Phone: the queue, player slots and voting</sub></td>
-    <td valign="top"><sub>Cabinet cards (join and up next) and the host console</sub></td>
+    <td valign="top"><sub>The host console</sub></td>
   </tr>
 </table>
+
+<p align="center">
+  <img src="docs/images/tv-board.png" alt="The optional second-screen TV board: the next game with its four players, the queue, the join code and tonight's scores" width="900"><br>
+  <sub>The optional second-screen board</sub>
+</p>
 
 ## Install
 
@@ -88,25 +92,34 @@ House rules: a game can't be queued twice. A game that just finished can be queu
 - The cabinet and guests' phones on the same network.
 - Optional: [ffmpeg](https://ffmpeg.org) for short video previews on phones.
 
-### From GitHub in HyperHQ
+### Install from HyperHQ (recommended)
 
-HyperHQ can install Cabinet Night straight from this repository and keep it up to date:
+No downloads and nothing to unzip. HyperHQ fetches the right package for your system, checks it and can keep it updated.
 
-1. In HyperHQ, add a plugin from GitHub and enter `https://github.com/kashcotton/Cabinet-Night`.
-2. HyperHQ picks the package for your system from the latest release and checks its SHA-256.
-3. Turn on automatic updates for the repository if you want new versions installed for you.
+1. Make sure your HyperSpin folder is set in HyperHQ under **Settings → Paths**.
+2. Open **Plugins** in the sidebar and select **Plugin repositories**.
+3. Paste this into **Repository URL** and select **Add repository**:
+   ```
+   https://github.com/kashcotton/Cabinet-Night
+   ```
+4. Select **Plugins** at the top, find **Cabinet Night** under **Discover**, select **Install**, then **Install Plugin**.
+5. Optional: back on **Plugin repositories**, select **Automatic updates off** to switch updates on.
 
-Then carry on from step 3 below.
+That's it. On Windows, allow Cabinet Night through the firewall on **Private** networks when asked.
+
+### What happens on first run
+
+- **Your library is found automatically.** Cabinet Night looks in the HyperSpin folder it's installed in for `Databases` and `Media`, then the usual places (`C:\HyperSpin`, `D:\HyperSpin`, `~/HyperSpin` and so on). You only need to set **HyperSpin Databases folder** if yours lives somewhere unusual.
+- **PINs are made for you.** A 4-digit room PIN for guests and a 6-digit host PIN. They stay the same until you change them in settings.
+- **A Scan to join card appears on the HyperSpin screen.** Guests scan it and they're in.
+
+Run the plugin's **Show Join Info** action any time to see the join link and both PINs.
 
 ### Manual install
 
 1. Download the zip for your system from the [latest release](https://github.com/kashcotton/Cabinet-Night/releases/latest):
    `cabinet-night-windows-x64.zip`, `cabinet-night-linux-x64.zip` or `cabinet-night-linux-arm64.zip`.
-2. Unzip it into your HyperHQ plugins folder, in a folder of its own named `cabinet-night`. On Windows that's:
-   ```
-   C:\ProgramData\HyperSpin\plugins\cabinet-night\
-   ```
-   The folder contains:
+2. Unzip it into a folder named `cabinet-night` inside the `plugins` folder of your HyperSpin installation, for example `C:\HyperSpin\plugins\cabinet-night\`. The folder contains:
    ```
    cabinet-night/
    ├── plugin.json
@@ -115,19 +128,22 @@ Then carry on from step 3 below.
    ├── tools/cloudflared(.exe)   (used only if you turn on Remote Access)
    └── README.md, LICENSE, THIRD_PARTY_NOTICES.md, OFL-*.txt
    ```
-3. In HyperHQ, open **Plugins → Cabinet Night**, enable it, and set **HyperSpin Databases folder** (for example `C:\HyperSpin\Databases`). If your media lives outside `HyperSpin\Media`, also set **Media folder**.
-4. On Windows, allow Cabinet Night through the firewall on **Private** networks when asked.
-5. Run the plugin's **Show Join Info** action to see the join link, the room PIN and the host PIN.
+3. Restart HyperHQ, then enable **Cabinet Night** under **Plugins**.
 
-The PINs are generated on first run and stay the same until you change them in settings.
+Manual installs don't update on their own.
 
-### Put the board on a TV
+## Playing on a TV
 
-Open the host console's **Room** panel and point any browser at the **TV board** link:
+If HyperSpin runs on the TV, there's nothing extra to set up. The join card and the up-next card appear on top of HyperSpin on that TV, and everyone uses their phones.
 
-- **Smart TV:** scan the TV board QR code with the TV's browser, or type the link in.
-- **Laptop, stick PC or Raspberry Pi:** plug it into the TV and open the link full-screen.
-- **The cabinet itself:** open `http://localhost:8787/tv`. No link key is needed there.
+### Optional: a second-screen board
+
+If HyperSpin is on a cabinet and there's also a TV in the room, you can put a full-screen board on the TV showing what's playing, who's up, the queue and tonight's scores. It's off by default.
+
+1. In the host console's **Room** panel, switch on **Second-screen TV board** (or turn on `tvBoard` in the plugin settings).
+2. Point a browser on the TV at the link it shows:
+   - **Smart TV:** scan the QR code with the TV's browser, or type the link in.
+   - **Laptop, stick PC or Raspberry Pi:** plug it into the TV and open the link full-screen.
 
 The link carries a private key, so other people on your Wi-Fi can't open the board without it. **New TV link** issues a fresh one.
 
@@ -137,7 +153,7 @@ Every setting is on the HyperHQ settings screen. The same settings can also come
 
 | Setting | HyperHQ key | Default | Description |
 |---|---|---|---|
-| Databases folder | `databasesDir` | (blank) | Folder containing `Main Menu/Main Menu.xml` |
+| Databases folder | `databasesDir` | found automatically | Folder containing `Main Menu/Main Menu.xml`. Set it only if it isn't found. |
 | Media folder | `mediaRoot` | (blank) | EmuMovies-style root: `<root>/<System>/Wheel`, `Video Snaps`, … |
 | Room PIN | `roomPin` | generated, 4 digits | PIN guests enter to join |
 | Host PIN | `hostPin` | generated, 6 digits | Opens the host console from a phone. Not needed on the cabinet itself. |
@@ -148,6 +164,7 @@ Every setting is on the HyperHQ settings screen. The same settings can also come
 | Join card on cabinet | `cabinetQrPopup` | `true` | Show the join card on the cabinet screen |
 | Join card at start | `cabinetQrOnStart` | `true` | Show it once when the night begins |
 | Up-next card on cabinet | `cabinetUpNextPopup` | `true` | Show the game and its players when you call the next pick |
+| Second-screen TV board | `tvBoard` | `false` | Full-screen board for another screen. Not needed when HyperSpin itself is on the TV. |
 | Card duration | `cabinetQrSeconds` | `30` | Seconds a card stays on screen |
 | Card position | `cabinetQrCorner` | `bottom_right` | `bottom_right`, `bottom_left`, `top_right`, `top_left` or `center` |
 | Remote Access | `remoteAccess` | `false` | Private online link for guests off your Wi-Fi |
@@ -370,12 +387,13 @@ Everything Cabinet Night writes lives in the data folder:
 | Problem | Fix |
 |---|---|
 | Phones can't connect | Make sure phones are on the same Wi-Fi (not a guest network), Cabinet Night is allowed through the firewall on Private networks, and the link uses the cabinet's local IP address. |
-| No artwork | Set **Media folder**, then run **Rebuild Index**. Games without art still show as title cards. |
+| No artwork | If your media isn't in `HyperSpin/Media`, set **Media folder**, then run **Rebuild Index**. Games without art still show as title cards. |
 | No video previews | Install ffmpeg or set `ffmpegPath`. |
 | No card on a Linux cabinet | On Wayland, install `libwayland-client0`; on GNOME, make sure XWayland is on and `libx11-6` is installed. The host console shows the exact reason. |
 | "A game is still playing" | Tap **Game's done** or **Skip** before calling the next game. |
 | Remote Access won't start | Check `tools/cloudflared` exists and the cabinet has internet access. Details are in `logs/cabinet-night.log`. |
-| TV board asks for a link | Open the TV board link from the host console on that screen. Links stop working after **New TV link**. |
+| TV board asks for a link | Switch on **Second-screen TV board** in the host console, then open its link on that screen. Links stop working after **New TV link**. |
+| Library shows 0 games | Set **HyperSpin Databases folder** in the plugin settings, then run **Rebuild Index**. |
 | Online joins are paused | Someone kept entering wrong codes. Make a new code from the host console, or wait for the pause to end. |
 
 ## Support

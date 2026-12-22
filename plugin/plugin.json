@@ -1,7 +1,7 @@
 {
   "id": "cabinet-night",
   "name": "Cabinet Night",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "author": "Cabinet Night contributors",
   "repository": "https://github.com/kashcotton/Cabinet-Night",
   "description": "Arcade party companion: guests join from their phones to queue games, vote, and post high scores. Unofficial community plugin; not affiliated with HyperSpin.",
@@ -11,12 +11,22 @@
     "windows": "CabinetNight.exe",
     "linux": "CabinetNight"
   },
-  "platforms": ["windows", "linux"],
+  "platforms": [
+    "windows",
+    "linux"
+  ],
+  "pluginHosts": [
+    "hyperhq"
+  ],
   "communication": {
     "preferred": "socketio",
     "fallback": "stdio",
-    "socketio": { "enabled": true },
-    "stdio": { "enabled": true }
+    "socketio": {
+      "enabled": true
+    },
+    "stdio": {
+      "enabled": true
+    }
   },
   "capabilities": [
     {
@@ -58,72 +68,260 @@
     }
   ],
   "settings": [
-    { "key": "databasesDir", "label": "HyperSpin Databases folder", "type": "string", "browse": "directory", "required": true,
+    {
+      "key": "databasesDir",
+      "label": "HyperSpin Databases folder",
+      "type": "string",
+      "browse": "directory",
       "placeholder": "C:/HyperSpin/Databases",
-      "description": "The folder that contains Main Menu/Main Menu.xml and one folder per system." },
-    { "key": "mediaRoot", "label": "Media folder (EmuMovies)", "type": "string", "browse": "directory",
-      "description": "Optional. Root that contains one folder per system with Wheel, Box, Video Snaps, etc. HyperSpin's own Media folder next to Databases is also checked." },
-
-    { "key": "roomPin", "label": "Room PIN", "type": "password",
-      "description": "Guests enter this to join. Leave blank to generate a 4-digit PIN (it stays the same across restarts)." },
-    { "key": "hostPin", "label": "Host PIN", "type": "password",
-      "description": "Opens the host console from your phone. The cabinet's own browser (localhost) never needs it. Blank = generated." },
-
-    { "key": "defaultMode", "label": "Queue mode", "type": "select", "defaultValue": "democracy",
+      "description": "Leave blank to find it automatically: Cabinet Night looks in the HyperSpin folder it's installed in, then the usual places. Set it only if your Databases folder lives somewhere else."
+    },
+    {
+      "key": "mediaRoot",
+      "label": "Media folder (EmuMovies)",
+      "type": "string",
+      "browse": "directory",
+      "description": "Optional. Root that contains one folder per system with Wheel, Box, Video Snaps, etc. HyperSpin's own Media folder next to Databases is also checked."
+    },
+    {
+      "key": "roomPin",
+      "label": "Room PIN",
+      "type": "password",
+      "description": "Guests enter this to join. Leave blank to generate a 4-digit PIN (it stays the same across restarts)."
+    },
+    {
+      "key": "hostPin",
+      "label": "Host PIN",
+      "type": "password",
+      "description": "Opens the host console from your phone. The cabinet's own browser (localhost) never needs it. Blank = generated."
+    },
+    {
+      "key": "defaultMode",
+      "label": "Queue mode",
+      "type": "select",
+      "defaultValue": "democracy",
       "options": [
-        { "value": "democracy", "label": "Democracy: most votes first" },
-        { "value": "host_lock", "label": "Host lock: you set the order" },
-        { "value": "round_robin", "label": "Round robin: everyone takes turns" }
-      ] },
-    { "key": "maxPerGuest", "label": "Picks per guest", "type": "number", "defaultValue": 2, "validation": { "min": 1, "max": 20, "step": 1 } },
-    { "key": "requeueCooldownMin", "label": "Replay cooldown (minutes)", "type": "number", "defaultValue": 30, "validation": { "min": 0, "max": 1440, "step": 5 },
-      "description": "How long before a game that just played can be queued again." },
-    { "key": "autoAdvance", "label": "Call the next pick automatically", "type": "boolean", "defaultValue": true,
-      "description": "When a game is marked done, the next pick becomes 'ready' for you to start. Nothing launches by itself." },
-
-    { "key": "cabinetQrPopup", "label": "Show join QR on the cabinet screen", "type": "boolean", "defaultValue": true,
-      "description": "Windows. A small card in the corner that never takes focus and never appears while a game is running." },
-    { "key": "cabinetQrOnStart", "label": "Pop up the QR when the night starts", "type": "boolean", "defaultValue": true },
-    { "key": "cabinetUpNextPopup", "label": "Show who's up next on the cabinet screen", "type": "boolean", "defaultValue": true,
-      "description": "When you call the next game, a card shows the game and its players (P1, P2…) so everyone knows who's up. Never shown during a game." },
-    { "key": "cabinetQrSeconds", "label": "Popup duration (seconds)", "type": "range", "defaultValue": 30, "validation": { "min": 5, "max": 120, "step": 5 } },
-    { "key": "cabinetQrCorner", "label": "Popup position", "type": "select", "defaultValue": "bottom_right",
+        {
+          "value": "democracy",
+          "label": "Democracy: most votes first"
+        },
+        {
+          "value": "host_lock",
+          "label": "Host lock: you set the order"
+        },
+        {
+          "value": "round_robin",
+          "label": "Round robin: everyone takes turns"
+        }
+      ]
+    },
+    {
+      "key": "maxPerGuest",
+      "label": "Picks per guest",
+      "type": "number",
+      "defaultValue": 2,
+      "validation": {
+        "min": 1,
+        "max": 20,
+        "step": 1
+      }
+    },
+    {
+      "key": "requeueCooldownMin",
+      "label": "Replay cooldown (minutes)",
+      "type": "number",
+      "defaultValue": 30,
+      "validation": {
+        "min": 0,
+        "max": 1440,
+        "step": 5
+      },
+      "description": "How long before a game that just played can be queued again."
+    },
+    {
+      "key": "autoAdvance",
+      "label": "Call the next pick automatically",
+      "type": "boolean",
+      "defaultValue": true,
+      "description": "When a game is marked done, the next pick becomes 'ready' for you to start. Nothing launches by itself."
+    },
+    {
+      "key": "cabinetQrPopup",
+      "label": "Show join QR on the cabinet screen",
+      "type": "boolean",
+      "defaultValue": true,
+      "description": "Windows. A small card in the corner that never takes focus and never appears while a game is running."
+    },
+    {
+      "key": "cabinetQrOnStart",
+      "label": "Pop up the QR when the night starts",
+      "type": "boolean",
+      "defaultValue": true
+    },
+    {
+      "key": "cabinetUpNextPopup",
+      "label": "Show who's up next on the cabinet screen",
+      "type": "boolean",
+      "defaultValue": true,
+      "description": "When you call the next game, a card shows the game and its players (P1, P2…) so everyone knows who's up. Never shown during a game."
+    },
+    {
+      "key": "tvBoard",
+      "label": "Second-screen TV board",
+      "type": "boolean",
+      "defaultValue": false,
+      "description": "Only needed if HyperSpin isn't already on the TV. Adds a full-screen board (now playing, queue, scores) you can open on another screen. The cabinet cards already show on whatever screen HyperSpin uses."
+    },
+    {
+      "key": "cabinetQrSeconds",
+      "label": "Popup duration (seconds)",
+      "type": "range",
+      "defaultValue": 30,
+      "validation": {
+        "min": 5,
+        "max": 120,
+        "step": 5
+      }
+    },
+    {
+      "key": "cabinetQrCorner",
+      "label": "Popup position",
+      "type": "select",
+      "defaultValue": "bottom_right",
       "options": [
-        { "value": "bottom_right", "label": "Bottom right" },
-        { "value": "bottom_left", "label": "Bottom left" },
-        { "value": "top_right", "label": "Top right" },
-        { "value": "top_left", "label": "Top left" },
-        { "value": "center", "label": "Center (bigger)" }
-      ] },
-
-    { "key": "remoteAccess", "label": "Remote Access (online link)", "type": "boolean", "defaultValue": false,
-      "description": "Off by default. Starts the bundled Cloudflare Quick Tunnel for friends who aren't on your Wi-Fi. New random link each time." },
-    { "key": "remoteAutoOffHours", "label": "Turn online access off after (hours)", "type": "number", "defaultValue": 6, "validation": { "min": 0, "max": 48, "step": 1 },
-      "description": "Closes the online link automatically so it is never left open by accident. 0 keeps it open until you turn it off." },
-    { "key": "remoteGuestPerms", "label": "Online guests can", "type": "select", "defaultValue": "queue_vote",
+        {
+          "value": "bottom_right",
+          "label": "Bottom right"
+        },
+        {
+          "value": "bottom_left",
+          "label": "Bottom left"
+        },
+        {
+          "value": "top_right",
+          "label": "Top right"
+        },
+        {
+          "value": "top_left",
+          "label": "Top left"
+        },
+        {
+          "value": "center",
+          "label": "Center (bigger)"
+        }
+      ]
+    },
+    {
+      "key": "remoteAccess",
+      "label": "Remote Access (online link)",
+      "type": "boolean",
+      "defaultValue": false,
+      "description": "Off by default. Starts the bundled Cloudflare Quick Tunnel for friends who aren't on your Wi-Fi. New random link each time."
+    },
+    {
+      "key": "remoteAutoOffHours",
+      "label": "Turn online access off after (hours)",
+      "type": "number",
+      "defaultValue": 6,
+      "validation": {
+        "min": 0,
+        "max": 48,
+        "step": 1
+      },
+      "description": "Closes the online link automatically so it is never left open by accident. 0 keeps it open until you turn it off."
+    },
+    {
+      "key": "remoteGuestPerms",
+      "label": "Online guests can",
+      "type": "select",
+      "defaultValue": "queue_vote",
       "options": [
-        { "value": "queue_vote", "label": "Add games and vote" },
-        { "value": "vote", "label": "Vote only" },
-        { "value": "scores", "label": "Post scores only" }
-      ] },
-
-    { "key": "launchAssist", "label": "Launch assist", "type": "select", "defaultValue": "off",
+        {
+          "value": "queue_vote",
+          "label": "Add games and vote"
+        },
+        {
+          "value": "vote",
+          "label": "Vote only"
+        },
+        {
+          "value": "scores",
+          "label": "Post scores only"
+        }
+      ]
+    },
+    {
+      "key": "launchAssist",
+      "label": "Launch assist",
+      "type": "select",
+      "defaultValue": "off",
       "options": [
-        { "value": "off", "label": "Off: I start every game myself" },
-        { "value": "navigate_only", "label": "Navigate only: 'Send to wheel' moves the selection, never launches" }
-      ] },
-
-    { "key": "lanPort", "label": "Port", "type": "number", "defaultValue": 8787, "validation": { "min": 1024, "max": 65534, "step": 1 } },
-    { "key": "videoPreviews", "label": "Make short video previews (needs ffmpeg)", "type": "boolean", "defaultValue": true },
-    { "key": "dataDir", "label": "Data folder", "type": "string", "browse": "directory",
-      "description": "Where the database, thumbnails, logs and join-qr.png live. Blank = your user's local app data folder." }
+        {
+          "value": "off",
+          "label": "Off: I start every game myself"
+        },
+        {
+          "value": "navigate_only",
+          "label": "Navigate only: 'Send to wheel' moves the selection, never launches"
+        }
+      ]
+    },
+    {
+      "key": "lanPort",
+      "label": "Port",
+      "type": "number",
+      "defaultValue": 8787,
+      "validation": {
+        "min": 1024,
+        "max": 65534,
+        "step": 1
+      }
+    },
+    {
+      "key": "videoPreviews",
+      "label": "Make short video previews (needs ffmpeg)",
+      "type": "boolean",
+      "defaultValue": true
+    },
+    {
+      "key": "dataDir",
+      "label": "Data folder",
+      "type": "string",
+      "browse": "directory",
+      "description": "Where the database, thumbnails, logs and join-qr.png live. Blank = your user's local app data folder."
+    }
   ],
   "actions": [
-    { "id": "show_join_info", "label": "Show Join Info", "description": "Join URL, room PIN, host console link and host PIN." },
-    { "id": "show_qr_on_cabinet", "label": "Show QR on Cabinet", "description": "Pop the join card onto the cabinet screen now." },
-    { "id": "remote_start", "label": "Start Remote Access", "description": "Open a private online link for friends off your Wi-Fi." },
-    { "id": "remote_stop", "label": "Stop Remote Access", "description": "Close the online link and sign remote guests out." },
-    { "id": "rebuild_index", "label": "Rebuild Index", "description": "Re-scan your HyperSpin databases and media." },
-    { "id": "clear_queue", "label": "Clear Queue", "description": "Remove every upcoming pick.", "confirmation": "Clear every upcoming pick?" }
+    {
+      "id": "show_join_info",
+      "label": "Show Join Info",
+      "description": "Join URL, room PIN, host console link and host PIN."
+    },
+    {
+      "id": "show_qr_on_cabinet",
+      "label": "Show QR on Cabinet",
+      "description": "Pop the join card onto the cabinet screen now."
+    },
+    {
+      "id": "remote_start",
+      "label": "Start Remote Access",
+      "description": "Open a private online link for friends off your Wi-Fi."
+    },
+    {
+      "id": "remote_stop",
+      "label": "Stop Remote Access",
+      "description": "Close the online link and sign remote guests out."
+    },
+    {
+      "id": "rebuild_index",
+      "label": "Rebuild Index",
+      "description": "Re-scan your HyperSpin databases and media."
+    },
+    {
+      "id": "clear_queue",
+      "label": "Clear Queue",
+      "description": "Remove every upcoming pick.",
+      "confirmation": "Clear every upcoming pick?"
+    }
   ]
 }

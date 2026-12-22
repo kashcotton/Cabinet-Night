@@ -43,6 +43,7 @@ public sealed record AppSettings
     public bool CabinetQrPopup { get; init; } = true;
     public bool CabinetQrOnStart { get; init; } = true;
     public bool CabinetUpNextPopup { get; init; } = true;
+    public bool TvBoard { get; init; }
     public int CabinetQrSeconds { get; init; } = 30;
     public PopupCorner CabinetQrCorner { get; init; } = PopupCorner.BottomRight;
 
@@ -95,6 +96,7 @@ public sealed record AppSettings
             CabinetQrPopup = Bool("cabinetQrPopup", s.CabinetQrPopup),
             CabinetQrOnStart = Bool("cabinetQrOnStart", s.CabinetQrOnStart),
             CabinetUpNextPopup = Bool("cabinetUpNextPopup", s.CabinetUpNextPopup),
+            TvBoard = Bool("tvBoard", s.TvBoard),
             CabinetQrSeconds = Int("cabinetQrSeconds", s.CabinetQrSeconds, 5, 600),
             CabinetQrCorner = En("cabinetQrCorner", s.CabinetQrCorner),
             Mock = Bool("mock", s.Mock),

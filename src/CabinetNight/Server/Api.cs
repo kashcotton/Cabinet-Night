@@ -242,6 +242,7 @@ public static partial class Api
 
     static bool DisplayAllowed(HttpContext ctx, CabinetApp app)
     {
+        if (!app.Settings.TvBoard) return false;
         if (IsLocalScreen(ctx)) return true;
         var cookie = ctx.Request.Cookies[DisplayCookie];
         return !string.IsNullOrEmpty(cookie) && Config.Secrets.FixedTimeEquals(cookie, app.Secrets.DisplayKey);
@@ -251,6 +252,7 @@ public static partial class Api
     {
         web.MapGet("/api/tv", (HttpContext ctx) =>
         {
+            if (!app.Settings.TvBoard) return Err("tv_off", "The TV board is turned off. Turn it on in the host console.", 404);
             var client = WebServer.Client(ctx);
             if (!DisplayAllowed(ctx, app) && me(ctx) is not { IsHost: true })
             {
@@ -376,6 +378,13 @@ public static partial class Api
             var vals = new Dictionary<string, string?> { ["remoteGuestPerms"] = req.Perms };
             await app.ApplySettingsAsync(AppSettings.From(vals, app.Settings));
             return R(OpResult.Success(message: "Online guest permissions updated."));
+        });
+
+        host.MapPost("/tv", async (HttpContext ctx, ToggleReq req) =>
+        {
+            if (Gate(ctx, out _) is { } e) return e;
+            await app.ApplySettingsAsync(AppSettings.From(new Dictionary<string, string?> { ["tvBoard"] = req.Enabled ? "true" : "false" }, app.Settings));
+            return R(OpResult.Success(message: req.Enabled ? "TV board on." : "TV board off."));
         });
 
         host.MapPost("/tv/rotate", (HttpContext ctx) =>
