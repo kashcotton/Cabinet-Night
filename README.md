@@ -390,5 +390,6 @@ Cabinet Night is released under the [MIT License](LICENSE). Bundled components k
 
 <p align="center">
   <sub>Cabinet Night is an unofficial community plugin for HyperSpin and is not affiliated with HyperSpin.<br>
+  Game titles and artwork in the screenshots belong to their respective owners.<br>
   See <a href="THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a> for bundled components and licenses.</sub>
 </p>

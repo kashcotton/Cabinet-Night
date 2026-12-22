@@ -16,3 +16,5 @@ Cabinet Night bundles or links the following. Full license texts ship next to th
 Optional, not bundled: **ffmpeg**, which you install yourself, is used only to make short preview clips from your own video snaps.
 
 HyperSpin and HyperHQ are trademarks of their owners. Cabinet Night is an unofficial community plugin and is not affiliated with HyperSpin. It ships no ROMs, BIOS files, game media or scrapers. It only reads the media you already have and keeps small copies in its own cache.
+
+The screenshots in `docs/images` show arcade flyer art from the [libretro-thumbnails](https://github.com/libretro-thumbnails/MAME) project. Game titles, artwork and trademarks belong to their respective owners and appear only to illustrate the app. None of it is part of the plugin.
